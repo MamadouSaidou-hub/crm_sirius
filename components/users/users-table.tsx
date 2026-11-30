@@ -1,6 +1,7 @@
 "use client";
 
 import { MoreHorizontal, Pencil, Power, Send } from "lucide-react";
+import Link from "next/link";
 import { toast } from "sonner";
 import type { User } from "@/lib/types";
 import { ROLE_BADGE_VARIANT, ROLE_LABELS } from "@/lib/constants";
@@ -105,9 +106,12 @@ export function UsersTable({
                     <div className="flex items-center gap-3">
                       <UserAvatar name={user.name} role={user.role} />
                       <div className="min-w-0">
-                        <p className="truncate font-medium text-foreground">
+                        <Link
+                          href={`/users/${user.id}`}
+                          className="block truncate font-medium text-foreground hover:underline"
+                        >
                           {user.name}
-                        </p>
+                        </Link>
                         <p className="truncate text-xs text-muted-foreground">
                           {user.email}
                         </p>
@@ -160,9 +164,12 @@ export function UsersTable({
                 <div className="flex items-center gap-3">
                   <UserAvatar name={user.name} role={user.role} />
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-foreground">
+                    <Link
+                      href={`/users/${user.id}`}
+                      className="block truncate font-medium text-foreground hover:underline"
+                    >
                       {user.name}
-                    </p>
+                    </Link>
                     <p className="truncate text-xs text-muted-foreground">
                       {user.email}
                     </p>

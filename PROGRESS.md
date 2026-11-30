@@ -334,7 +334,11 @@ de bord commence par **« Mon équipe »** :
   mois. Le circuit de déclaration et de validation, l'estimation « au taux apporteur » et les objectifs fixés pour les
   managers ont été supprimés.
 
-À faire ensuite : fiche commercial, objectifs de toute l'équipe en lot, réaffectation de prospects, alertes d'inactivité.
+- **Fiche commercial** (`/users/[id]`, depuis « Mon équipe » ou la page Équipe) : coordonnées avec boutons Appeler et
+  WhatsApp, production et paie du mois avec le rythme, prospects actifs et tâches en retard, graphique de la production
+  sur 6 mois contre l'objectif, répartition du pipeline, prospects récents et tâches à faire, bouton pour fixer l'objectif.
+
+À faire ensuite : objectifs de toute l'équipe en lot, réaffectation de prospects, alertes d'inactivité.
 
 ---
 

@@ -187,7 +187,9 @@ export function TeamSection({ user, period }: { user: User; period: string }) {
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <UserAvatar name={line.commercial.name} role="commercial" className="h-7 w-7" />
-                        <span className="font-medium">{line.commercial.name}</span>
+                        <Link href={`/users/${line.commercialId}`} className="font-medium hover:underline">
+                          {line.commercial.name}
+                        </Link>
                       </div>
                     </TableCell>
                     <TableCell className="text-right">{formatNumber(line.production)}</TableCell>
@@ -225,7 +227,9 @@ export function TeamSection({ user, period }: { user: User; period: string }) {
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2">
                       <UserAvatar name={line.commercial.name} role="commercial" className="h-8 w-8" />
-                      <span className="truncate font-medium">{line.commercial.name}</span>
+                      <Link href={`/users/${line.commercialId}`} className="truncate font-medium hover:underline">
+                        {line.commercial.name}
+                      </Link>
                     </div>
                     <Badge variant={PACE_VARIANT[pace]}>{PACE_LABELS[pace]}</Badge>
                   </div>
