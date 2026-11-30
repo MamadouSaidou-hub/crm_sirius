@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Banknote, CircleAlert, Target, Trophy } from "lucide-react";
 import type { User } from "@/lib/types";
 import { canSetObjectives } from "@/lib/permissions";
-import { CURRENT_PERIOD } from "@/lib/data/performance";
 import { fetchPayrollSnapshot, type PayrollLine } from "@/lib/data/payroll";
 import {
   PACE_LABELS,
@@ -50,10 +49,10 @@ interface Row {
   pace: Pace;
 }
 
-function buildRows(lines: PayrollLine[], targets: Targets): Row[] {
+function buildRows(lines: PayrollLine[], targets: Targets, period: string): Row[] {
   const now = new Date();
-  const elapsed = elapsedDays(CURRENT_PERIOD, now);
-  const days = daysInMonthOf(CURRENT_PERIOD);
+  const elapsed = elapsedDays(period, now);
+  const days = daysInMonthOf(period);
   return lines
     .map((line) => {
       const target = targetOf(targets, line.commercialId);
@@ -70,7 +69,7 @@ function buildRows(lines: PayrollLine[], targets: Targets): Row[] {
  * "My team this month": production against objective with the pace, and what
  * each commercial earns (full transparency), with a button to set objectives.
  */
-export function TeamSection({ user }: { user: User }) {
+export function TeamSection({ user, period }: { user: User; period: string }) {
   const [snapshot, setSnapshot] = useState<{ lines: PayrollLine[]; targets: Targets } | null>(
     null,
   );
@@ -81,7 +80,7 @@ export function TeamSection({ user }: { user: User }) {
 
   useEffect(() => {
     let active = true;
-    fetchPayrollSnapshot(user, CURRENT_PERIOD)
+    fetchPayrollSnapshot(user, period)
       .then((data) => {
         if (!active) return;
         setSnapshot({ lines: data.lines, targets: data.targets });
@@ -93,7 +92,7 @@ export function TeamSection({ user }: { user: User }) {
     return () => {
       active = false;
     };
-  }, [user, version]);
+  }, [user, period, version]);
 
   if (failed) {
     return (
@@ -104,7 +103,7 @@ export function TeamSection({ user }: { user: User }) {
   }
   if (!snapshot) return null;
 
-  const rows = buildRows(snapshot.lines, snapshot.targets);
+  const rows = buildRows(snapshot.lines, snapshot.targets, period);
   const production = rows.reduce((s, r) => s + r.line.production, 0);
   const teamTarget = rows.reduce((s, r) => s + r.target, 0);
   const teamPct = teamTarget > 0 ? Math.round((production / teamTarget) * 100) : 0;
@@ -117,7 +116,7 @@ export function TeamSection({ user }: { user: User }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-heading text-lg font-semibold uppercase tracking-tight">
-            Mon équipe — <span className="capitalize">{monthName(CURRENT_PERIOD)}</span>
+            Mon équipe — <span className="capitalize">{monthName(period)}</span>
           </h2>
           <p className="text-sm text-muted-foreground">
             Production (vie et IARD) contre objectif, et ce que gagne chaque commercial.
@@ -259,7 +258,7 @@ export function TeamSection({ user }: { user: User }) {
       {canSet && (
         <SetObjectiveDialog
           target={objectiveTarget}
-          period={CURRENT_PERIOD}
+          period={period}
           setBy={user.id}
           onOpenChange={(open) => !open && setObjectiveTarget(null)}
           onSaved={reload}

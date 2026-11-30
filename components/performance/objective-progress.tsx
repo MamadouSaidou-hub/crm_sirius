@@ -9,16 +9,13 @@ interface ObjectiveProgressProps {
   title: string;
   target: number;
   realized: number;
-  /** Declared but not yet validated — shown as a hint, not counted. */
-  pending?: number;
 }
 
-/** Objectif / Réalisé / Reste / Taux d'atteinte progress card. */
+/** Objective / produced / remaining / attainment progress card. */
 export function ObjectiveProgress({
   title,
   target,
   realized,
-  pending = 0,
 }: ObjectiveProgressProps) {
   const pct = attainment(realized, target);
   const remaining = Math.max(0, target - realized);
@@ -56,40 +53,20 @@ export function ObjectiveProgress({
           />
         </div>
 
-        <div className="grid grid-cols-3 gap-3 text-sm">
+        <div className="grid grid-cols-2 gap-3 text-sm">
           <Metric label="Objectif" value={formatFCFA(target)} />
-          <Metric label="Reste" value={formatFCFA(remaining)} />
-          <Metric
-            label="En attente"
-            value={formatFCFA(pending)}
-            muted={pending === 0}
-          />
+          <Metric label="Reste à produire" value={formatFCFA(remaining)} />
         </div>
       </CardContent>
     </Card>
   );
 }
 
-function Metric({
-  label,
-  value,
-  muted,
-}: {
-  label: string;
-  value: string;
-  muted?: boolean;
-}) {
+function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md bg-secondary/40 px-3 py-2">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p
-        className={cn(
-          "truncate font-semibold",
-          muted ? "text-muted-foreground" : "text-foreground",
-        )}
-      >
-        {value}
-      </p>
+      <p className="truncate font-semibold text-foreground">{value}</p>
     </div>
   );
 }

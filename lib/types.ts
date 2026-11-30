@@ -306,41 +306,18 @@ export interface Contract {
 }
 
 /* ------------------------------------------------------------------ */
-/* Objectives & performance (cascading targets + declared realizations) */
+/* Objectives (monthly production target per commercial)              */
 /* ------------------------------------------------------------------ */
 
-/** A revenue target for a user over a period (format "YYYY-MM"). */
+/** A production target for a commercial over a month (period "YYYY-MM"). */
 export interface Objective {
   id: string;
-  /** User the target applies to (a manager, or a commercial). */
+  /** The commercial the target applies to. */
   userId: string;
   period: string;
   targetAmount: number;
-  /** User id who set the target (admin → manager, manager → commercial). */
+  /** Who set the target (their manager, or the direction). */
   setBy: string;
   createdAt: string;
 }
 
-/**
- * A realization is self-declared by a commercial (e.g. a life subscription
- * completed on the NSIA portal) and validated by their manager before it counts
- * toward the realized revenue.
- */
-export type RealizationStatus = "pending" | "validated" | "rejected";
-
-export interface Realization {
-  id: string;
-  commercialId: string;
-  period: string;
-  amount: number;
-  product: ProductType;
-  /** Where the subscription was made, e.g. "nsia". */
-  source: string;
-  /** Optional external reference (NSIA proposition number, note…). */
-  reference?: string;
-  status: RealizationStatus;
-  declaredBy: string;
-  validatedBy?: string;
-  createdAt: string;
-  validatedAt?: string;
-}

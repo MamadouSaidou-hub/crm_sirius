@@ -13,6 +13,7 @@ import {
 import { isToday } from "date-fns";
 import { toast } from "sonner";
 import { useMockUser } from "@/lib/mock-auth";
+import { CURRENT_PERIOD } from "@/lib/data/performance";
 import {
   fetchProspects,
   type ProspectListItem,
@@ -194,7 +195,7 @@ export default function DashboardPage() {
         </div>
       ) : (
         <>
-          {canSetObjectives(user.role) && <TeamSection user={user} />}
+          {canSetObjectives(user.role) && <TeamSection user={user} period={CURRENT_PERIOD} />}
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <Card>

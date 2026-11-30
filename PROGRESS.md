@@ -50,6 +50,12 @@ Tranche verticale complète pour l'assurance auto.
 
 ## 5. Objectifs & performance (`/performance`)
 
+> **Remplacé (décembre 2026)** : le circuit « déclaration par le commercial, validation par le manager » et
+> les objectifs en cascade admin → manager ont été retirés (la gestionnaire saisit les contrats dans la paie, qui est
+> la source unique). La page mesure maintenant la **production de la paie** contre un objectif par commercial
+> (voir §17). Les anciennes déclarations restent dans la base (`realizations`), sans être affichées. Le texte
+> ci-dessous décrit l'ancien fonctionnement.
+
 Système déclaratif avec objectifs en cascade.
 
 - Types `Objective` / `Realization` + store [lib/store/performance.ts](./lib/store/performance.ts).
@@ -323,8 +329,12 @@ de bord commence par **« Mon équipe »** :
   manager de ce commercial et à la direction). La page Paie, le bulletin et ce tableau lisent le même objectif.
 - La section « Rentabilité » (commission du cabinet) n'est plus montrée au manager.
 
-À faire ensuite : fiche commercial, objectifs de toute l'équipe en lot, réaffectation de prospects, alertes d'inactivité,
-et alignement de la page « Objectifs » (qui compte encore les déclarations NSIA validées) sur la production de la paie.
+- **Page « Objectifs »** alignée sur la paie : le commercial voit son objectif du mois, sa production, son rythme, ce qu'il
+  lui reste à produire et ce qu'il gagne ; le manager et la direction voient le tableau de l'équipe avec le sélecteur de
+  mois. Le circuit de déclaration et de validation, l'estimation « au taux apporteur » et les objectifs fixés pour les
+  managers ont été supprimés.
+
+À faire ensuite : fiche commercial, objectifs de toute l'équipe en lot, réaffectation de prospects, alertes d'inactivité.
 
 ---
 

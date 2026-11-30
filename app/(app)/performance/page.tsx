@@ -2,13 +2,12 @@
 
 import { useState } from "react";
 import { useMockUser } from "@/lib/mock-auth";
-import { isAdminLevel } from "@/lib/permissions";
 import { CURRENT_PERIOD } from "@/lib/data/performance";
+import { canSetObjectives } from "@/lib/permissions";
 import { PageHeader } from "@/components/shared/page-header";
 import { PeriodSelector } from "@/components/performance/period-selector";
 import { CommercialPerformance } from "@/components/performance/commercial-performance";
-import { ManagerPerformance } from "@/components/performance/manager-performance";
-import { AdminPerformance } from "@/components/performance/admin-performance";
+import { TeamSection } from "@/components/dashboard/team-section";
 
 export default function PerformancePage() {
   const { user } = useMockUser();
@@ -18,19 +17,14 @@ export default function PerformancePage() {
     <div className="space-y-6">
       <PageHeader
         title="Objectifs & performance"
-        description="Suivi des objectifs et des réalisations"
+        description="Production du mois contre objectif, pour la vie et l'IARD"
         actions={<PeriodSelector value={period} onChange={setPeriod} />}
       />
 
       {user.role === "commercial" && (
         <CommercialPerformance user={user} period={period} />
       )}
-      {user.role === "manager" && (
-        <ManagerPerformance user={user} period={period} />
-      )}
-      {isAdminLevel(user.role) && (
-        <AdminPerformance user={user} period={period} />
-      )}
+      {canSetObjectives(user.role) && <TeamSection user={user} period={period} />}
       {user.role === "gestionnaire" && (
         <p className="rounded-md border border-border p-4 text-sm text-muted-foreground">
           Le suivi de l&apos;objectif de production de chaque commercial se

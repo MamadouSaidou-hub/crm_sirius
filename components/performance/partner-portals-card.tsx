@@ -20,8 +20,8 @@ interface Portal {
 
 /**
  * Commercial-facing card: open a partner's subscription portal (e.g. NSIA Vie)
- * or share the link with a prospect (WhatsApp / email / QR), then declare the
- * realization below for validation.
+ * or share the link with a prospect (WhatsApp / email / QR), then tell the
+ * gestionnaire, who records the contract.
  */
 export function PartnerPortalsCard() {
   const [portals, setPortals] = useState<Portal[]>([]);
@@ -51,8 +51,8 @@ export function PartnerPortalsCard() {
       <CardHeader>
         <CardTitle>Souscrire chez un partenaire</CardTitle>
         <CardDescription>
-          Partagez le lien avec le prospect ou ouvrez le portail, puis déclarez
-          votre réalisation ci-dessous pour validation.
+          Partagez le lien avec le prospect ou ouvrez le portail, puis prévenez la
+          gestionnaire pour qu&apos;elle enregistre le contrat.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">

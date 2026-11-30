@@ -7,7 +7,6 @@ import type {
   InteractionType,
   PaymentMethod,
   ProductType,
-  RealizationStatus,
   SimProduct,
   Stage,
   TaskStatus,
@@ -177,17 +176,3 @@ export const CONTRACT_STATUS_BADGE_VARIANT: Record<
 
 /* --- Objectives & performance -------------------------------------- */
 
-export const REALIZATION_STATUS_LABELS: Record<RealizationStatus, string> = {
-  pending: "En attente",
-  validated: "Validée",
-  rejected: "Rejetée",
-};
-
-export const REALIZATION_STATUS_BADGE_VARIANT: Record<
-  RealizationStatus,
-  BadgeVariant
-> = {
-  pending: "gold",
-  validated: "success",
-  rejected: "danger",
-};
