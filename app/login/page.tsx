@@ -48,6 +48,8 @@ function Brand() {
   );
 }
 
+const DEACTIVATED = "Ce compte est désactivé. Contactez votre administrateur.";
+
 /** Message for a failed sign-in. Wrong email and wrong password look the same on purpose. */
 function describeError(error: { status?: number; code?: string; message?: string }): string {
   if (isNetworkError(error)) {
@@ -55,6 +57,9 @@ function describeError(error: { status?: number; code?: string; message?: string
   }
   if (error.status === 429 || error.code === "over_request_rate_limit") {
     return "Trop de tentatives. Patientez quelques minutes avant de réessayer.";
+  }
+  if (error.code === "user_banned") {
+    return DEACTIVATED;
   }
   if (error.code === "email_not_confirmed") {
     return "Ce compte n'est pas encore activé. Contactez votre administrateur.";
@@ -122,14 +127,16 @@ function LoginForm() {
     }
 
     // A deactivated account must not get in, even with the right password.
+    // The database hides the profile of a deactivated user, so a missing
+    // profile is refused too.
     const { data: profile } = await supabase
       .from("profiles")
       .select("active")
       .eq("id", data.user.id)
       .maybeSingle();
-    if (profile && profile.active === false) {
+    if (!profile || profile.active === false) {
       await supabase.auth.signOut();
-      setError("Ce compte est désactivé. Contactez votre administrateur.");
+      setError(DEACTIVATED);
       setLoading(false);
       return;
     }

@@ -69,6 +69,26 @@ export function creatableRoles(role: UserRole): UserRole[] {
   }
 }
 
+/**
+ * May `caller` activate / deactivate `target`? Same rules as the database:
+ * never your own account; the director and the technician handle everyone,
+ * but only the technician touches an admin; a manager handles their own
+ * commercials.
+ */
+export function canToggleActive(
+  caller: { id: string; role: UserRole },
+  target: { id: string; role: UserRole; managerId: string | null },
+): boolean {
+  if (caller.id === target.id) return false;
+  if (isAdminLevel(caller.role)) {
+    return isAdminLevel(target.role) ? caller.role === "super_admin" : true;
+  }
+  if (caller.role === "manager") {
+    return target.role === "commercial" && target.managerId === caller.id;
+  }
+  return false;
+}
+
 /** Minimum length of a password set by an administrator (checked server-side). */
 export const MIN_PASSWORD_LENGTH = 10;
 

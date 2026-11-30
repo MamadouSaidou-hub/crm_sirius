@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import type { User } from "@/lib/types";
 import { useMockUser } from "@/lib/mock-auth";
 import { canManageTeam } from "@/lib/access";
-import { ROLE_ORDER } from "@/lib/permissions";
+import { ROLE_ORDER, canToggleActive } from "@/lib/permissions";
 import {
   fetchUsers,
   setUserActive,
@@ -57,10 +57,16 @@ export default function UsersPage() {
     setList((prev) =>
       (prev ?? []).map((u) => (u.id === id ? { ...u, active: next } : u)),
     );
-    setUserActive(id, next).catch(() => {
-      toast.error("Action impossible. Vérifiez vos droits.");
-      bump();
-    });
+    setUserActive(id, next)
+      .then(() => {
+        toast.success(
+          next ? "Compte activé" : "Compte désactivé : connexion bloquée",
+        );
+      })
+      .catch(() => {
+        toast.error("Action impossible. Vérifiez vos droits.");
+        bump();
+      });
   };
 
   return (
@@ -90,6 +96,7 @@ export default function UsersPage() {
           users={sorted}
           onEdit={setEditTarget}
           onToggleActive={onToggleActive}
+          canToggleActive={(target) => canToggleActive(user, target)}
         />
       )}
 

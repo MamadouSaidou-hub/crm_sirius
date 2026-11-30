@@ -29,16 +29,20 @@ interface UsersTableProps {
   users: UserWithManager[];
   onEdit: (user: User) => void;
   onToggleActive: (id: string) => void;
+  /** Whether the signed-in user may (de)activate this account. */
+  canToggleActive: (user: User) => boolean;
 }
 
 function RowActions({
   user,
   onEdit,
   onToggleActive,
+  canToggle,
 }: {
   user: User;
   onEdit: (user: User) => void;
   onToggleActive: (id: string) => void;
+  canToggle: boolean;
 }) {
   return (
     <DropdownMenu>
@@ -53,17 +57,12 @@ function RowActions({
           <Pencil className="h-4 w-4" />
           Modifier
         </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => {
-            onToggleActive(user.id);
-            toast.success(
-              user.active ? "Membre désactivé" : "Membre activé"
-            );
-          }}
-        >
-          <Power className="h-4 w-4" />
-          {user.active ? "Désactiver" : "Activer"}
-        </DropdownMenuItem>
+        {canToggle && (
+          <DropdownMenuItem onClick={() => onToggleActive(user.id)}>
+            <Power className="h-4 w-4" />
+            {user.active ? "Désactiver" : "Activer"}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={() => toast.success("Invitation renvoyée (simulée)")}
@@ -76,7 +75,12 @@ function RowActions({
   );
 }
 
-export function UsersTable({ users, onEdit, onToggleActive }: UsersTableProps) {
+export function UsersTable({
+  users,
+  onEdit,
+  onToggleActive,
+  canToggleActive,
+}: UsersTableProps) {
   return (
     <>
       {/* Desktop table */}
@@ -134,6 +138,7 @@ export function UsersTable({ users, onEdit, onToggleActive }: UsersTableProps) {
                       user={user}
                       onEdit={onEdit}
                       onToggleActive={onToggleActive}
+                      canToggle={canToggleActive(user)}
                     />
                   </TableCell>
                 </TableRow>
@@ -167,6 +172,7 @@ export function UsersTable({ users, onEdit, onToggleActive }: UsersTableProps) {
                   user={user}
                   onEdit={onEdit}
                   onToggleActive={onToggleActive}
+                  canToggle={canToggleActive(user)}
                 />
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">

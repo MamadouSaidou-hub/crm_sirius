@@ -4,6 +4,7 @@ import {
   canAccessTechnicalSettings,
   canDeletePayroll,
   canEditRates,
+  canToggleActive,
   canManageTeam,
   canWritePayroll,
   creatableRoles,
@@ -61,6 +62,42 @@ describe("accounts", () => {
 
   it("the Team page is for admins and managers, not the gestionnaire", () => {
     expect(ROLES.filter(canManageTeam)).toEqual(["super_admin", "admin", "manager"]);
+  });
+});
+
+describe("activating and deactivating accounts", () => {
+  const caller = (role: UserRole) => ({ id: "me", role });
+  const target = (role: UserRole, managerId: string | null = null) => ({
+    id: "other",
+    role,
+    managerId,
+  });
+
+  it("nobody deactivates their own account", () => {
+    expect(canToggleActive({ id: "me", role: "super_admin" }, { id: "me", role: "super_admin", managerId: null })).toBe(false);
+  });
+
+  it("the director handles everyone except admins", () => {
+    expect(canToggleActive(caller("admin"), target("commercial"))).toBe(true);
+    expect(canToggleActive(caller("admin"), target("gestionnaire"))).toBe(true);
+    expect(canToggleActive(caller("admin"), target("admin"))).toBe(false);
+    expect(canToggleActive(caller("admin"), target("super_admin"))).toBe(false);
+  });
+
+  it("the technician handles everyone, admins included", () => {
+    expect(canToggleActive(caller("super_admin"), target("admin"))).toBe(true);
+    expect(canToggleActive(caller("super_admin"), target("commercial"))).toBe(true);
+  });
+
+  it("a manager only handles their own commercials", () => {
+    expect(canToggleActive(caller("manager"), target("commercial", "me"))).toBe(true);
+    expect(canToggleActive(caller("manager"), target("commercial", "someone-else"))).toBe(false);
+    expect(canToggleActive(caller("manager"), target("manager", "me"))).toBe(false);
+  });
+
+  it("gestionnaires and commercials handle nobody", () => {
+    expect(canToggleActive(caller("gestionnaire"), target("commercial", "me"))).toBe(false);
+    expect(canToggleActive(caller("commercial"), target("commercial", "me"))).toBe(false);
   });
 });
 
