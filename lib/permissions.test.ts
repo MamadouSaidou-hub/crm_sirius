@@ -5,6 +5,7 @@ import {
   canDeletePayroll,
   canEditRates,
   canManageClients,
+  canSetObjectives,
   canToggleActive,
   canManageTeam,
   canWritePayroll,
@@ -99,6 +100,12 @@ describe("activating and deactivating accounts", () => {
   it("gestionnaires and commercials handle nobody", () => {
     expect(canToggleActive(caller("gestionnaire"), target("commercial", "me"))).toBe(false);
     expect(canToggleActive(caller("commercial"), target("commercial", "me"))).toBe(false);
+  });
+});
+
+describe("objectives", () => {
+  it("managers and the direction fix them", () => {
+    expect(ROLES.filter(canSetObjectives)).toEqual(["super_admin", "admin", "manager"]);
   });
 });
 

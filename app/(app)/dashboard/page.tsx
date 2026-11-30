@@ -36,7 +36,8 @@ import { TopCommercialsChart } from "@/components/dashboard/top-commercials-char
 import { RecentActivities } from "@/components/dashboard/recent-activities";
 import { ProfitabilitySection } from "@/components/dashboard/profitability-section";
 import { PortfolioSection } from "@/components/dashboard/portfolio-section";
-import { canManageClients } from "@/lib/permissions";
+import { TeamSection } from "@/components/dashboard/team-section";
+import { canManageClients, canSetObjectives } from "@/lib/permissions";
 import { UpcomingTasks } from "@/components/dashboard/upcoming-tasks";
 import {
   Card,
@@ -193,6 +194,8 @@ export default function DashboardPage() {
         </div>
       ) : (
         <>
+          {canSetObjectives(user.role) && <TeamSection user={user} />}
+
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <Card>
               <CardHeader>
@@ -222,7 +225,7 @@ export default function DashboardPage() {
 
           {canManageClients(user.role) && <PortfolioSection user={user} />}
 
-          <ProfitabilitySection user={user} />
+          {user.role !== "manager" && <ProfitabilitySection user={user} />}
 
           <Card>
             <CardHeader>

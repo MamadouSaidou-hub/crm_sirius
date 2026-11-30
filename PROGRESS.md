@@ -311,6 +311,21 @@ fichier Excel (le bordereau). Ils sont maintenant dans la plateforme, page **Cli
   immatriculation**, colonne d'échéance, boutons Appeler et WhatsApp.
 - La vue `client_overview` s'exécute avec les droits du lecteur : elle reste réservée à la gestionnaire et à la direction.
 
+## 17. Interface du manager
+
+Le manager gère ses commerciaux (et rien d'autre : il ne voit ni les clients ni les polices du cabinet). Son tableau
+de bord commence par **« Mon équipe »** :
+
+- **Production contre objectif** de chaque commercial (vie et IARD ensemble), avec le **rythme** du mois : atteint,
+  en avance, dans le rythme, en retard (comparaison avec ce qui devrait être produit à cette date).
+- **Transparence sur la paie** : ce que gagne chaque commercial de l'équipe est visible.
+- **Objectif par commercial et par mois** : 500 000 F par défaut, modifiable depuis le bouton « Objectif » (réservé au
+  manager de ce commercial et à la direction). La page Paie, le bulletin et ce tableau lisent le même objectif.
+- La section « Rentabilité » (commission du cabinet) n'est plus montrée au manager.
+
+À faire ensuite : fiche commercial, objectifs de toute l'équipe en lot, réaffectation de prospects, alertes d'inactivité,
+et alignement de la page « Objectifs » (qui compte encore les déclarations NSIA validées) sur la production de la paie.
+
 ---
 
 ## Prochaines pistes évoquées (non faites)

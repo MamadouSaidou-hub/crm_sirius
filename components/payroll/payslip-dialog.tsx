@@ -7,7 +7,6 @@ import type {
   PayrollPolicy,
   PayrollProduct,
 } from "@/lib/data/payroll";
-import { OBJECTIF_MENSUEL_COMMERCIAL } from "@/lib/payroll/config";
 import { attainment } from "@/lib/data/performance";
 import { formatRate } from "@/components/payroll/payroll-explainer";
 import { formatFCFA } from "@/lib/utils";
@@ -23,6 +22,8 @@ interface PayslipDialogProps {
   /** The commercial's line; null keeps the dialog closed. */
   line: PayrollLine | null;
   period: string;
+  /** The commercial's objective for the month. */
+  target: number;
   contracts: PayrollContract[];
   policies: PayrollPolicy[];
   products: PayrollProduct[];
@@ -47,6 +48,7 @@ const CELL = "border-b border-neutral-200 px-2 py-1.5";
 export function PayslipDialog({
   line,
   period,
+  target,
   contracts,
   policies,
   products,
@@ -96,9 +98,9 @@ export function PayslipDialog({
                   <p className="text-xs uppercase text-neutral-500">Production du mois</p>
                   <p className="font-semibold">
                     {formatFCFA(line.production)} sur{" "}
-                    {formatFCFA(OBJECTIF_MENSUEL_COMMERCIAL)}{" "}
+                    {formatFCFA(target)}{" "}
                     <span className="text-neutral-500">
-                      ({attainment(line.production, OBJECTIF_MENSUEL_COMMERCIAL)} %)
+                      ({attainment(line.production, target)} %)
                     </span>
                   </p>
                 </div>

@@ -105,3 +105,8 @@ export const ROLE_ORDER: Record<UserRole, number> = {
 export function canManageClients(role: UserRole): boolean {
   return role === "gestionnaire" || isAdminLevel(role);
 }
+
+/** Fixing a commercial's monthly objective: their manager, or the direction. */
+export function canSetObjectives(role: UserRole): boolean {
+  return role === "manager" || isAdminLevel(role);
+}

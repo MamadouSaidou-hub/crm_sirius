@@ -8,10 +8,10 @@ import type {
   PayrollPolicy,
   PayrollProduct,
 } from "@/lib/data/payroll";
-import { OBJECTIF_MENSUEL_COMMERCIAL } from "@/lib/payroll/config";
+import { targetOf, type Targets } from "@/lib/payroll/objectives";
 import type { RemunerationPlan } from "@/lib/payroll/rates";
-import { attainment } from "@/lib/data/performance";
 import { LineDetail } from "@/components/payroll/line-detail";
+import { ObjectiveBar } from "@/components/payroll/objective-bar";
 import { PayslipDialog } from "@/components/payroll/payslip-dialog";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn, formatNumber } from "@/lib/utils";
+import { formatNumber } from "@/lib/utils";
 
 interface PayrollTableProps {
   lines: PayrollLine[];
@@ -33,49 +33,10 @@ interface PayrollTableProps {
   products: PayrollProduct[];
   /** Displayed month, 'YYYY-MM' (titles the payslip). */
   period: string;
+  /** Objectives set for the month by commercial; the others use the default. */
+  targets: Targets;
   /** Plan in force for the displayed period. */
   plan: RemunerationPlan;
-}
-
-/** 1 500 000 -> "1,5 M", 500 000 -> "500 K" (unit is shown once, in the caption). */
-function short(amount: number): string {
-  if (amount >= 1_000_000) {
-    return `${(amount / 1_000_000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} M`;
-  }
-  if (amount >= 1_000) return `${Math.round(amount / 1_000)} K`;
-  return String(Math.round(amount));
-}
-
-/** Percentage + bar toward the monthly objective (the bar stops at 100 %). */
-function ObjectiveCell({ production }: { production: number }) {
-  const pct = attainment(production, OBJECTIF_MENSUEL_COMMERCIAL);
-  const reached = pct >= 100;
-  return (
-    <div className="min-w-[150px] space-y-1">
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span
-          className={cn(
-            "font-semibold",
-            reached ? "text-sirius-success" : "text-sirius-gold",
-          )}
-        >
-          {pct} %
-        </span>
-        <span className="text-muted-foreground">
-          {short(production)} / {short(OBJECTIF_MENSUEL_COMMERCIAL)}
-        </span>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
-        <div
-          className={cn(
-            "h-full rounded-full",
-            reached ? "bg-sirius-success" : "bg-sirius-gold",
-          )}
-          style={{ width: `${Math.min(100, pct)}%` }}
-        />
-      </div>
-    </div>
-  );
 }
 
 /** Small label + value pair used in the phone cards. */
@@ -98,6 +59,7 @@ export function PayrollTable({
   policies,
   products,
   period,
+  targets,
   plan,
 }: PayrollTableProps) {
   const [openId, setOpenId] = useState<string | null>(null);
@@ -173,7 +135,10 @@ export function PayrollTable({
                       {formatNumber(line.production)}
                     </TableCell>
                     <TableCell>
-                      <ObjectiveCell production={line.production} />
+                      <ObjectiveBar
+                        production={line.production}
+                        target={targetOf(targets, line.commercialId)}
+                      />
                     </TableCell>
                     <TableCell className="text-right">
                       {formatNumber(line.baseFixe)}
@@ -235,7 +200,10 @@ export function PayrollTable({
                   </div>
                 </div>
 
-                <ObjectiveCell production={line.production} />
+                <ObjectiveBar
+                        production={line.production}
+                        target={targetOf(targets, line.commercialId)}
+                      />
 
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
                   <Figure label="Base fixe" value={line.baseFixe} />
@@ -265,6 +233,7 @@ export function PayrollTable({
       <PayslipDialog
         line={payslipLine}
         period={period}
+        target={payslipLine ? targetOf(targets, payslipLine.commercialId) : 0}
         contracts={contracts}
         policies={policies}
         products={products}

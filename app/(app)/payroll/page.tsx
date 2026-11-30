@@ -18,6 +18,7 @@ import { MissingAgreementError, MissingPlanError } from "@/lib/payroll/rates";
 import { CURRENT_PERIOD } from "@/lib/data/performance";
 import { fetchPayrollSnapshot, type PayrollSnapshot } from "@/lib/data/payroll";
 import { OBJECTIF_MENSUEL_COMMERCIAL } from "@/lib/payroll/config";
+import { targetOf } from "@/lib/payroll/objectives";
 import { formatFCFA, formatFCFACompact } from "@/lib/utils";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -127,8 +128,9 @@ export default function PayrollPage() {
   };
   const totalPay = lines.reduce((s, l) => s + l.total, 0);
   const totalProduction = lines.reduce((s, l) => s + l.production, 0);
+  const targets = snapshot?.targets ?? {};
   const belowTarget = lines.filter(
-    (l) => l.production < OBJECTIF_MENSUEL_COMMERCIAL,
+    (l) => l.production < targetOf(targets, l.commercialId),
   ).length;
 
   return (
@@ -137,8 +139,8 @@ export default function PayrollPage() {
         title="Paie des commerciaux"
         description={
           user.role === "commercial" || !snapshot
-            ? `Objectif mensuel : ${formatFCFA(OBJECTIF_MENSUEL_COMMERCIAL)}`
-            : `Objectif mensuel : ${formatFCFA(OBJECTIF_MENSUEL_COMMERCIAL)} par commercial · ${lines.length} commercial${lines.length > 1 ? "ux" : ""}`
+            ? "Votre objectif du mois"
+            : `Objectif par défaut : ${formatFCFA(OBJECTIF_MENSUEL_COMMERCIAL)} par commercial · ${lines.length} commercial${lines.length > 1 ? "ux" : ""}`
         }
         actions={
           <>
@@ -233,7 +235,7 @@ export default function PayrollPage() {
         <>
           <ObjectiveProgress
             title="Ma production du mois"
-            target={OBJECTIF_MENSUEL_COMMERCIAL}
+            target={targetOf(targets, lines[0].commercialId)}
             realized={lines[0].production}
           />
           <PayrollTable
@@ -242,6 +244,7 @@ export default function PayrollPage() {
             policies={snapshot.policies}
             products={snapshot.products}
             period={period}
+            targets={targets}
             plan={snapshot.plan}
           />
           {monthPolicies.length > 0 && (
@@ -270,7 +273,7 @@ export default function PayrollPage() {
               hint={
                 belowTarget === 0
                   ? `Objectif atteint par les ${lines.length} commerciaux`
-                  : `${belowTarget} commercial${belowTarget > 1 ? "ux" : ""} sous l'objectif de ${formatFCFACompact(OBJECTIF_MENSUEL_COMMERCIAL)}`
+                  : `${belowTarget} commercial${belowTarget > 1 ? "ux" : ""} sous son objectif`
               }
             />
             <StatCard
@@ -298,6 +301,7 @@ export default function PayrollPage() {
             policies={snapshot.policies}
             products={snapshot.products}
             period={period}
+            targets={targets}
             plan={snapshot.plan}
           />
           {monthPolicies.length > 0 && (

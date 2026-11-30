@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/client";
 import type { ProductSegment, ProductType, User } from "@/lib/types";
 import { fetchAssignableCommercials } from "@/lib/data/profiles";
+import { fetchObjectives } from "@/lib/data/performance";
+import type { Targets } from "@/lib/payroll/objectives";
 import {
   fetchCommissionAgreements,
   fetchRemunerationPlans,
@@ -79,6 +81,8 @@ export interface PayrollSnapshot {
   lines: PayrollLine[];
   /** What the cabinet earns vs spends on these commercials, for the period. */
   profitability: ProfitabilityPoint;
+  /** Objectives set for the period, by commercial (others use the default). */
+  targets: Targets;
   /** IARD policies visible to the user (all months). */
   policies: PayrollPolicy[];
   /** Raw rate tables, so forms can preview a policy's commission. */
@@ -386,7 +390,14 @@ export async function fetchPayrollSnapshot(
   current: User,
   period: string,
 ): Promise<PayrollSnapshot> {
-  const raw = await fetchPayrollRaw(current);
+  const [raw, objectives] = await Promise.all([
+    fetchPayrollRaw(current),
+    // The objectives table may not be readable yet: fall back to the default.
+    fetchObjectives(period).catch(() => []),
+  ]);
+  const targets: Targets = Object.fromEntries(
+    objectives.map((o) => [o.userId, o.targetAmount]),
+  );
   const { plan, tauxCabinet } = ratesResolverFor(raw)(period);
   const [profitability] = computeProfitability(profitabilityInputFor(raw), [
     period,
@@ -397,6 +408,7 @@ export async function fetchPayrollSnapshot(
     payments: raw.payments,
     lines: computePayrollLines(raw, period),
     profitability,
+    targets,
     policies: raw.policies,
     agreements: raw.agreements,
     plans: raw.plans,
