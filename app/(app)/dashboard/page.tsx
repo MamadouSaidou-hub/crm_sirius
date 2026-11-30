@@ -35,6 +35,8 @@ import { RevenueChart } from "@/components/dashboard/revenue-chart";
 import { TopCommercialsChart } from "@/components/dashboard/top-commercials-chart";
 import { RecentActivities } from "@/components/dashboard/recent-activities";
 import { ProfitabilitySection } from "@/components/dashboard/profitability-section";
+import { PortfolioSection } from "@/components/dashboard/portfolio-section";
+import { canManageClients } from "@/lib/permissions";
 import { UpcomingTasks } from "@/components/dashboard/upcoming-tasks";
 import {
   Card,
@@ -217,6 +219,8 @@ export default function DashboardPage() {
               </CardContent>
             </Card>
           </div>
+
+          {canManageClients(user.role) && <PortfolioSection user={user} />}
 
           <ProfitabilitySection user={user} />
 

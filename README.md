@@ -24,7 +24,7 @@ pour les taux datés, `08_product_catalog.sql` pour le catalogue de produits et 
 puis `09_iard_policies.sql` pour les polices IARD : commission par police, part des accessoires par convention,
 `10_roles.sql` pour les rôles `super_admin` et `gestionnaire`, `11_security.sql` pour le journal d'audit
 et le verrou des profils, `12_payroll_closing.sql` pour la clôture mensuelle de la paie, puis `13_inactive_accounts.sql` pour couper
-vraiment les comptes désactivés, puis `14_clients.sql` pour les clients du cabinet).
+vraiment les comptes désactivés, `14_clients.sql` pour les clients du cabinet, puis `15_portfolio.sql` pour la vue d'ensemble des clients).
 
 ## Clôture mensuelle
 

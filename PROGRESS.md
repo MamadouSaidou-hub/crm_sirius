@@ -298,6 +298,19 @@ fichier Excel (le bordereau). Ils sont maintenant dans la plateforme, page **Cli
   police comme une autre : la gestionnaire choisit « Cabinet » ou un commercial.
 - Les polices du cabinet restent hors des écrans de paie (qui ne montrent que les affaires des commerciaux).
 
+### Vue d'ensemble du portefeuille (SQL `15_portfolio.sql`)
+
+- **Tableau de bord** (admin, super admin, gestionnaire) : section « Portefeuille du cabinet » — clients, polices en
+  cours, polices à renouveler dans 30 jours, commission du mois sur les clients du cabinet ; liste « À renouveler »
+  et « Dernières polices » avec **date de début, date de fin** et badge d'échéance (rouge à 7 jours ou moins).
+- **Page Polices** (`/policies`) : toutes les polices IARD, filtrées et paginées côté serveur (assuré ou
+  immatriculation, compagnie, origine cabinet / commercial, statut en cours / à renouveler / expirée), plus un onglet
+  **Vie / Retraite** avec la date de signature et la **date de fin calculée** (signature + durée).
+- **Page Clients améliorée** : quatre compteurs qui servent de filtres (clients, couverts, à renouveler, sans police en
+  cours), filtre par type, tri (nom, plus récents, échéance la plus proche), recherche par nom, téléphone **ou
+  immatriculation**, colonne d'échéance, boutons Appeler et WhatsApp.
+- La vue `client_overview` s'exécute avec les droits du lecteur : elle reste réservée à la gestionnaire et à la direction.
+
 ---
 
 ## Prochaines pistes évoquées (non faites)
