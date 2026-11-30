@@ -251,6 +251,9 @@ SQL `10_roles.sql` et `11_security.sql`. Cinq rôles, décrits dans [lib/permiss
   clôtures est tracée (qui, quand, avant, après), non modifiable.
 - **Verrous** : seul le super admin attribue le rôle admin ; un utilisateur ne change pas son propre rôle ni
   son email, son statut, son manager ou son agence.
+- **Comptes désactivés** (`13_inactive_accounts.sql`) : blocage dans Supabase Auth + sessions fermées +
+  aucun droit dans la base. Page de connexion refaite (afficher le mot de passe, alerte majuscules, pause après
+  5 échecs, retour à la page demandée sans risque de redirection externe).
 - **Application** : Next.js mis à jour en **16.4.6** (failles de contournement du proxy et d'exécution à
   distance), client `service_role` réservé au serveur (`server-only`), création de compte revalidée côté
   serveur (mot de passe de 10 caractères minimum), en-têtes HTTP de sécurité.

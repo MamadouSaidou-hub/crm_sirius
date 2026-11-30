@@ -23,7 +23,8 @@ Les scripts SQL à exécuter dans le SQL Editor sont décrits dans [supabase/REA
 pour les taux datés, `08_product_catalog.sql` pour le catalogue de produits et les taux par produit,
 puis `09_iard_policies.sql` pour les polices IARD : commission par police, part des accessoires par convention,
 `10_roles.sql` pour les rôles `super_admin` et `gestionnaire`, `11_security.sql` pour le journal d'audit
-et le verrou des profils, puis `12_payroll_closing.sql` pour la clôture mensuelle de la paie).
+et le verrou des profils, `12_payroll_closing.sql` pour la clôture mensuelle de la paie, puis `13_inactive_accounts.sql` pour couper
+vraiment les comptes désactivés).
 
 ## Clôture mensuelle
 
@@ -37,6 +38,9 @@ super admin peut rouvrir un mois. Clôture et réouverture sont tracées dans `a
 - **Journal d'audit** (`audit_log`) : toute modification de la paie, des taux, des produits et des rôles est
   tracée (auteur, date, avant, après), sans possibilité de modifier ni effacer. Lecture : admin / super admin.
 - **Rôles** : seul le super admin attribue ou retire le rôle admin ; un utilisateur ne peut pas changer son propre rôle.
+- **Comptes désactivés** : désactiver un compte bloque sa connexion dans Supabase Auth, ferme ses sessions et
+  lui retire tout droit dans la base. On ne désactive pas son propre compte ; seul le super admin désactive un
+  admin ; un manager désactive ses commerciaux.
 - **Serveur** : le client `service_role` est réservé au serveur (`server-only`) ; la création de compte revalide
   tous les champs et impose 10 caractères minimum au mot de passe.
 - **En-têtes HTTP** : anti-framing, `nosniff`, HSTS, politique de référent (voir `next.config.ts`).
