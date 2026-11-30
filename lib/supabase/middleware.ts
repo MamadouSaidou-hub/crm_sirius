@@ -46,7 +46,12 @@ export async function updateSession(request: NextRequest) {
 
   if (!user && !isPublic(path)) {
     const url = request.nextUrl.clone();
+    // Remember the page that was asked for, to come back to it after signing in
+    // (the login page re-validates it: only a path inside this site is followed).
+    const wanted = path + request.nextUrl.search;
     url.pathname = "/login";
+    url.search = "";
+    if (path !== "/") url.searchParams.set("redirect", wanted);
     return NextResponse.redirect(url);
   }
 
