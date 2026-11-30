@@ -1,10 +1,10 @@
 # SIRIUS CRM — Journal des évolutions
 
 Ce document récapitule tout ce qui a été construit **au-delà du cahier des charges initial**
-([CLAUDE.md](./CLAUDE.md)). Le prototype reste **frontend-only** : pas de backend, données
-mockées en mémoire. Les modules « store » persistent pendant la navigation (SPA) et se
-réinitialisent au rechargement complet — un vrai backend les remplacera sans toucher aux
-composants.
+([CLAUDE.md](./CLAUDE.md)). Les sections 1 à 7 décrivent le prototype d'origine (données mockées) ;
+le projet est depuis **en production sur Supabase + Vercel** (voir « Migration production »), et les
+sections 9 à 15 décrivent les modules ajoutés ensuite : paie des commerciaux, taux de commission,
+polices IARD, rôles, sécurité, clôture mensuelle. **Dernière mise à jour : 30 novembre 2026.**
 
 ---
 
@@ -46,7 +46,7 @@ Tranche verticale complète pour l'assurance auto.
 ## 4. Page Compagnies (`/partners`)
 
 - Liste des assureurs : mode d'intégration, commission, statut, test de connexion API, activer/désactiver
-  ([components/partners/](./components/partners/)). Réservée admin/manager.
+  ([components/partners/](./components/partners/)). Réservée à l'admin et au super admin.
 
 ## 5. Objectifs & performance (`/performance`)
 
@@ -187,11 +187,113 @@ persistantes + auth) sur **Supabase + Vercel**, clé Askia de test pour l'instan
 
 ---
 
+## 9. Paie des commerciaux (novembre 2026)
+
+Module repris de la mini-app « Gestion des Commerciaux » et étendu. Moteur **pur** (sans base ni
+interface) dans [lib/payroll/](./lib/payroll/), testé avec **vitest** (`npm test`, 100 tests).
+
+- **Rémunération mensuelle** = base fixe 15 000 F + commissions (+ prime de performance, **0 % depuis
+  novembre 2026** ; le barème précédent était de 6 %). Le commercial reçoit **20 %** de la commission
+  du cabinet (10 % avant novembre 2026).
+- **Vie / retraite** : une commission sur chaque versement, pendant les **3 premiers mois** du contrat
+  (mois de signature = mois 1). Ensuite tout revient au cabinet ; le cabinet est commissionné par la
+  compagnie pendant toute la durée du contrat.
+- **Objectif** : 500 000 F par mois et par commercial, vie **et** IARD confondus (l'IARD compte pour sa
+  prime TTC).
+- **Barème figé à la signature** : un contrat garde le barème en vigueur le mois de sa signature ; le
+  taux de commission du cabinet suit la date de chaque versement.
+- **Données** (SQL `06_payroll.sql`, `07_commission_agreements.sql`) : produits, contrats, versements ;
+  conventions de commission et barèmes **datés et non modifiables** (on ajoute une ligne avec une date
+  d'effet, jamais de rétroactivité). Seuls l'admin et le super admin les modifient.
+- **Pages** : `/payroll` (Paie) et `/commissions` (Conventions & taux : conventions, catalogue de
+  produits, barèmes).
+
+## 10. Catalogue de produits et taux par produit
+
+SQL `08_product_catalog.sql`. Chaque produit appartient à une compagnie et à un segment
+(individuel / groupe) ; un taux peut viser un **produit précis**, une ligne de produit ou toute la
+compagnie (le plus précis l'emporte). Taux NSIA vie enregistrés d'après le barème (taux le plus faible
+retenu quand le barème en donne deux) : retraite 5 %, études / pension / libre retraite / prestige 3 %,
+prévoyance décès 10 %, CAREC 4 %, prévoyance décès groupe 20 %, indemnité de fin de carrière 4 %.
+
+## 11. Polices IARD (commission par police)
+
+SQL `09_iard_policies.sql`. Une police est commissionnée **une seule fois**, le mois de sa date d'effet
+(pas de règle des 3 mois). Base = **prime nette** (= TTC − FGA − taxes − accessoires).
+
+| Compagnie | Taux (prime nette) | Part des accessoires pour le cabinet |
+|---|---|---|
+| AXA | 20 % | 0 % |
+| NSIA | 20 % | 50 % |
+| ASKIA | 25 % | 100 % |
+
+Commission du cabinet = base × taux + accessoires × part ; le commercial reçoit sa rétrocession (20 %)
+sur la commission totale. Le mode de commission (« à chaque versement » ou « une fois par police ») et la
+part des accessoires sont **paramétrables par produit / convention** depuis « Conventions & taux ».
+Les polices sont saisies par un gestionnaire / manager / admin (avec aperçu de la commission avant
+enregistrement). **Non enregistrés faute de confirmation** : voyage 14 %, santé 15 % / 16 %, IAC 22 %, RC
+événementiel, RC scolaire, flottes à 16 %.
+
+## 12. Rôles et sécurité
+
+SQL `10_roles.sql` et `11_security.sql`. Cinq rôles, décrits dans [lib/permissions.ts](./lib/permissions.ts)
+(affichage) et appliqués par la base (sécurité par ligne) :
+
+| Rôle | Droits |
+|---|---|
+| `super_admin` (technicien) | tout, y compris créer des admins et rouvrir un mois clôturé |
+| `admin` (DG) | tout : taux, barèmes, paie, clôture, comptes (sauf admins) |
+| `gestionnaire` | voit toute la paie ; saisit et modifie contrats, versements, polices de tous ; ni taux ni suppression |
+| `manager` | son équipe |
+| `commercial` | ses propres données |
+
+- **Journal d'audit** `audit_log` : toute modification de la paie, des taux, des produits, des rôles et des
+  clôtures est tracée (qui, quand, avant, après), non modifiable.
+- **Verrous** : seul le super admin attribue le rôle admin ; un utilisateur ne change pas son propre rôle ni
+  son email, son statut, son manager ou son agence.
+- **Application** : Next.js mis à jour en **16.4.6** (failles de contournement du proxy et d'exécution à
+  distance), client `service_role` réservé au serveur (`server-only`), création de compte revalidée côté
+  serveur (mot de passe de 10 caractères minimum), en-têtes HTTP de sécurité.
+- **À régler dans Supabase** : désactiver l'inscription publique, activer l'authentification à deux
+  facteurs pour les admins.
+- Script de contrôle : `supabase/99_verify.sql` (lecture seule).
+
+## 13. Interface de la page Paie
+
+Détail d'un commercial groupé en vie / IARD, barre de progression de l'objectif, colonnes vides masquées,
+cartes « commission du cabinet » et « solde du cabinet », un seul menu **Nouveau** (police, contrat,
+versement), **export Excel** du mois (CSV protégé contre l'injection de formules), **bulletin de paie**
+imprimable en PDF, **filtres** sur les polices (recherche, commercial, compagnie) et **affichage en cartes
+sur téléphone**.
+
+## 14. Clôture mensuelle
+
+SQL `12_payroll_closing.sql`. Un mois terminé est clôturé par l'admin ou le super admin : ses totaux sont
+figés et la **base refuse** toute création, modification ou suppression de contrat, versement ou police
+dans ce mois. Seul le super admin peut rouvrir. Badge « Clôturé », alerte si les montants recalculés
+s'écartent des montants figés, clôture et réouverture tracées dans `audit_log`.
+
+## 15. Rentabilité sur le tableau de bord
+
+Section visible de l'admin, du super admin, des managers et des gestionnaires : graphique sur 6 mois
+(commission du cabinet vie + IARD empilée, dépenses de paie, courbe du solde) et graphique « rapporte /
+coûte » par commercial.
+
+---
+
 ## Prochaines pistes évoquées (non faites)
 
-- Backend réel (persistance, auth) remplaçant les stores de session.
+- **Contrôle des commissions des compagnies** : calculer ce que chaque compagnie doit au cabinet, le
+  comparer aux chèques et virements reçus, repérer les écarts.
+- **Autres branches IARD** (voyage, santé, IAC, RC, flottes) : taux à confirmer puis à enregistrer.
+- Écran du **journal d'audit** (aujourd'hui lu dans le SQL Editor) ; authentification à deux facteurs ;
+  changement de mot de passe forcé à la première connexion ; politique de sécurité de contenu (CSP) ;
+  sauvegardes régulières ; mise à jour de `zod` (version majeure).
+- **Dashboard dédié au DG** (« tout ce qui se passe »).
+- Lien **prospect ↔ contrat / police** (créer un contrat depuis un prospect gagné).
+- Brancher le module Objectifs (ancien taux de commission des compagnies) sur les conventions de
+  « Conventions & taux ».
 - Vrai `AskiaConnector` / `NsiaConnector` contre les API (en attente de leur doc).
-- Distinction commission cabinet vs rétrocession commercial.
 - Pré-remplir le partage depuis un prospect existant.
 - Badge « à rapprocher » pour les réalisations validées non encore confirmées vs dashboard NSIA.
 - Bouton « Se connecter à NSIA » dans le dialog d'édition des liens.
