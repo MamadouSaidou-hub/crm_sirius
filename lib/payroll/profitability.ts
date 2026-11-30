@@ -117,7 +117,12 @@ export function computeProfitability(
     // A policy is commissioned once, in its effective month; it always pays
     // its commercial that month, so it counts as in-scope commission.
     const commissionPolices = (polices ?? [])
-      .filter((p) => p.periode === periode && ids.has(p.commercialId))
+      .filter(
+        (p) =>
+          p.periode === periode &&
+          p.commercialId !== null &&
+          ids.has(p.commercialId),
+      )
       .reduce((sum, p) => sum + p.commissionCabinet, 0);
     const eligibles = new Set(
       lignes.flatMap((l) =>

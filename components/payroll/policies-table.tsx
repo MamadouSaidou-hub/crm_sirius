@@ -91,7 +91,9 @@ export function PoliciesTable({
       }),
     ),
   ];
-  const commercialIds = [...new Set(policies.map((p) => p.commercialId))];
+  const commercialIds = [
+    ...new Set(policies.flatMap((p) => (p.commercialId ? [p.commercialId] : []))),
+  ];
 
   const shown = filterPolicies(policies, filters, insurerOfProduct);
   const filtered = hasActiveFilters(filters);
@@ -213,7 +215,9 @@ export function PoliciesTable({
                         {productById.get(policy.produitId)?.label ?? "Produit"}
                       </TableCell>
                       <TableCell>
-                        {commercialById.get(policy.commercialId)?.name ?? "—"}
+                        {policy.commercialId
+                          ? (commercialById.get(policy.commercialId)?.name ?? "—")
+                          : "Cabinet"}
                       </TableCell>
                       <TableCell className="text-right">
                         {formatNumber(policy.primeNette)}
@@ -274,7 +278,9 @@ export function PoliciesTable({
                     </div>
                     <p className="text-sm text-muted-foreground">
                       {productById.get(policy.produitId)?.label ?? "Produit"} ·{" "}
-                      {commercialById.get(policy.commercialId)?.name ?? "—"}
+                      {policy.commercialId
+                          ? (commercialById.get(policy.commercialId)?.name ?? "—")
+                          : "Cabinet"}
                     </p>
                     <dl className="grid grid-cols-3 gap-2 text-sm">
                       <div>

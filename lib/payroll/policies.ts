@@ -26,7 +26,8 @@ import {
 
 export interface PolicyInput {
   id: string;
-  commercialId: string;
+  /** The commercial who brought the business; null = the cabinet's own client. */
+  commercialId: string | null;
   produitId: string;
   /** 'YYYY-MM-DD'. Decides the payroll month and the rates applied. */
   dateEffet: string;
@@ -40,7 +41,8 @@ export interface PolicyInput {
 /** A policy priced with the rates in force at its effective date. */
 export interface PolicyEvaluated {
   policyId: string;
-  commercialId: string;
+  /** null = the cabinet's own business: no retrocession. */
+  commercialId: string | null;
   /** Payroll month ('YYYY-MM') = month of the effective date. */
   periode: string;
   base: CommissionBase;
@@ -101,12 +103,15 @@ export function evaluatePolicy(
   const periode = periodeDe(policy.dateEffet);
   const agreement = findAgreement(agreements, scope, periode);
   if (!agreement) throw new MissingAgreementError(scope, periode);
-  const plan = resolvePlan(plans, periode);
 
   const assiette = assietteDe(policy, agreement.base);
   const commissionCabinet =
     assiette * agreement.rate + policy.accessoires * agreement.accessoryShare;
-  const retrocession = agreement.retrocessionRate ?? plan.tauxRetrocession;
+  // The cabinet's own business pays no commercial, so no plan is needed either.
+  const retrocession =
+    policy.commercialId === null
+      ? 0
+      : (agreement.retrocessionRate ?? resolvePlan(plans, periode).tauxRetrocession);
 
   return {
     policyId: policy.id,

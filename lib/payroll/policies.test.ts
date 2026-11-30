@@ -243,3 +243,48 @@ describe("production for the monthly objective", () => {
     expect(result.primePerformance).toBeCloseTo(18_000);
   });
 });
+
+describe("the cabinet's own business (no commercial)", () => {
+  const own = policy({ commercialId: null, produitId: "p-askia", primeNette: 16_849, accessoires: 3_000 });
+
+  it("earns the full commission for the cabinet and nothing for anyone else", () => {
+    const r = evaluatePolicy(own, ASKIA, AGREEMENTS, PLANS);
+    expect(r.commissionCabinet).toBeCloseTo(7_212.25);
+    expect(r.retrocession).toBe(0);
+    expect(r.commissionCommercial).toBe(0);
+    expect(r.commercialId).toBeNull();
+  });
+
+  it("does not need a remuneration plan", () => {
+    expect(() => evaluatePolicy(own, ASKIA, AGREEMENTS, [])).not.toThrow();
+  });
+
+  it("is ignored by the commercials' pay and profitability", () => {
+    const evaluated = [evaluatePolicy(own, ASKIA, AGREEMENTS, PLANS)];
+    const pay = calculerRemuneration({
+      commercialId: "u-1",
+      periode: "2026-12",
+      contrats: [],
+      versements: [],
+      produits: [],
+      plan: PLANS[1],
+      tauxCabinet: () => 0,
+      polices: evaluated,
+    });
+    expect(pay.commissionPolices).toBe(0);
+    expect(pay.total).toBe(15_000);
+
+    const [dec] = computeProfitability(
+      {
+        commercialIds: ["u-1"],
+        contrats: [],
+        versements: [],
+        produits: [],
+        polices: evaluated,
+        ratesFor: () => ({ plan: PLANS[1], tauxCabinet: () => 0, tauxRetrocession: () => 0.2 }),
+      },
+      ["2026-12"],
+    );
+    expect(dec.commissionCabinet).toBe(0);
+  });
+});

@@ -39,6 +39,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+/** Select value for "the cabinet's own business" (no commercial). */
+const CABINET = "cabinet";
+
 const amount = z
   .number({ invalid_type_error: "Montant invalide" })
   .min(0, "Montant invalide");
@@ -71,6 +74,10 @@ interface PolicyDialogProps {
   /** Controlled mode (opened from a parent menu, no trigger button). */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Offer "Cabinet" as the origin: the cabinet's own business, no commission for a commercial. */
+  allowCabinet?: boolean;
+  /** The cabinet client this policy is for (name is then fixed). */
+  client?: { id: string; name: string };
 }
 
 export function PolicyDialog({
@@ -82,13 +89,15 @@ export function PolicyDialog({
   onCreated,
   open: controlledOpen,
   onOpenChange,
+  allowCabinet = false,
+  client,
 }: PolicyDialogProps) {
   const { open, setOpen, controlled } = useDialogState(controlledOpen, onOpenChange);
   const [saving, setSaving] = useState(false);
   const [insurers, setInsurers] = useState<Insurer[]>([]);
-  const [commercialId, setCommercialId] = useState("");
+  const [commercialId, setCommercialId] = useState(allowCabinet ? CABINET : "");
   const [productId, setProductId] = useState("");
-  const [clientName, setClientName] = useState("");
+  const [clientName, setClientName] = useState(client?.name ?? "");
   const [reference, setReference] = useState("");
   const [effectiveDate, setEffectiveDate] = useState(
     new Date().toISOString().slice(0, 10),
@@ -127,7 +136,7 @@ export function PolicyDialog({
       return evaluatePolicy(
         {
           id: "preview",
-          commercialId,
+          commercialId: commercialId === CABINET ? null : commercialId,
           produitId: product.id,
           dateEffet: effectiveDate,
           primeNette: num(netText),
@@ -163,7 +172,7 @@ export function PolicyDialog({
   ]);
 
   const reset = () => {
-    setClientName("");
+    if (!client) setClientName("");
     setReference("");
     setExpiryDate("");
     setPrimeTtc("");
@@ -204,7 +213,9 @@ export function PolicyDialog({
     setSaving(true);
     try {
       await createPayrollPolicy({
-        commercialId: parsed.data.commercialId,
+        commercialId:
+          parsed.data.commercialId === CABINET ? null : parsed.data.commercialId,
+        clientId: client?.id ?? null,
         productId: parsed.data.productId,
         clientName: parsed.data.clientName,
         reference: reference.trim() || null,
@@ -247,12 +258,15 @@ export function PolicyDialog({
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Commercial *</Label>
+              <Label>{allowCabinet ? "Origine *" : "Commercial *"}</Label>
               <Select value={commercialId} onValueChange={setCommercialId}>
                 <SelectTrigger>
                   <SelectValue placeholder="Choisir" />
                 </SelectTrigger>
                 <SelectContent>
+                  {allowCabinet && (
+                    <SelectItem value={CABINET}>Cabinet (sans commercial)</SelectItem>
+                  )}
                   {commercials.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       {c.name}
@@ -293,6 +307,8 @@ export function PolicyDialog({
               <Input
                 id="po-client"
                 value={clientName}
+                readOnly={Boolean(client)}
+                className={client ? "opacity-70" : undefined}
                 onChange={(e) => setClientName(e.target.value)}
               />
             </div>
@@ -402,12 +418,18 @@ export function PolicyDialog({
                       )
                     </span>
                   </p>
-                  <p>
-                    Part du commercial ({formatRate(preview.retrocession)}) :{" "}
-                    <span className="font-semibold text-sirius-gold">
-                      {formatFCFA(preview.commissionCommercial)}
-                    </span>
-                  </p>
+                  {preview.commercialId === null ? (
+                    <p className="text-muted-foreground">
+                      Affaire du cabinet : toute la commission lui revient.
+                    </p>
+                  ) : (
+                    <p>
+                      Part du commercial ({formatRate(preview.retrocession)}) :{" "}
+                      <span className="font-semibold text-sirius-gold">
+                        {formatFCFA(preview.commissionCommercial)}
+                      </span>
+                    </p>
+                  )}
                 </div>
               )}
             </div>

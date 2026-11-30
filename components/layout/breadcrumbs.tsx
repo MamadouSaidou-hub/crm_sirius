@@ -12,6 +12,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   prospects: "Prospects",
   kanban: "Pipeline",
   tasks: "Tâches",
+  clients: "Clients",
   payroll: "Paie",
   commissions: "Conventions & taux",
   performance: "Objectifs",
@@ -35,7 +36,12 @@ function buildCrumbs(pathname: string): Crumb[] {
     let label = SEGMENT_LABELS[segment];
     if (!label) {
       const prospect = getProspectById(segment);
-      label = prospect ? prospect.name : segment;
+      // An opaque id (a client's uuid) is not worth showing as is.
+      label = prospect
+        ? prospect.name
+        : /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(segment)
+          ? "Fiche"
+          : segment;
     }
     crumbs.push({ label, href });
   }

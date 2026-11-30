@@ -53,6 +53,8 @@ export interface PayrollProduct extends ProduitInput {
 
 /** An IARD policy as stored (see `PolicyInput` for the pricing fields). */
 export interface PayrollPolicy extends PolicyInput {
+  /** The cabinet client this policy belongs to (null for older policies). */
+  clientId: string | null;
   clientName: string;
   reference: string | null;
   dateExpiration: string | null;
@@ -89,7 +91,9 @@ export interface PayrollSnapshot {
 }
 
 export interface NewPayrollPolicy {
-  commercialId: string;
+  /** null = the cabinet's own business (no commission for a commercial). */
+  commercialId: string | null;
+  clientId?: string | null;
   productId: string;
   clientName: string;
   reference: string | null;
@@ -131,9 +135,10 @@ interface ProductRow {
   frequency: ProduitInput["frequenceCotisation"];
 }
 
-interface PolicyRow {
+export interface PolicyRow {
   id: string;
-  commercial_id: string;
+  commercial_id: string | null;
+  client_id: string | null;
   product_id: string;
   client_name: string;
   reference: string | null;
@@ -231,17 +236,14 @@ export async function fetchPayrollPayments(): Promise<VersementInput[]> {
   }));
 }
 
-export async function fetchPayrollPolicies(): Promise<PayrollPolicy[]> {
-  const { data, error } = await createClient()
-    .from("payroll_policies")
-    .select(
-      "id,commercial_id,product_id,client_name,reference,effective_date,expiry_date,prime_nette,fga,taxes,accessories,prime_ttc",
-    )
-    .order("effective_date", { ascending: false });
-  if (error) throw error;
-  return ((data ?? []) as PolicyRow[]).map((r) => ({
+export const POLICY_COLS =
+  "id,commercial_id,client_id,product_id,client_name,reference,effective_date,expiry_date,prime_nette,fga,taxes,accessories,prime_ttc";
+
+export function mapPolicyRow(r: PolicyRow): PayrollPolicy {
+  return {
     id: r.id,
     commercialId: r.commercial_id,
+    clientId: r.client_id,
     produitId: r.product_id,
     clientName: r.client_name,
     reference: r.reference,
@@ -252,7 +254,21 @@ export async function fetchPayrollPolicies(): Promise<PayrollPolicy[]> {
     taxes: Number(r.taxes),
     accessoires: Number(r.accessories),
     primeTtc: Number(r.prime_ttc),
-  }));
+  };
+}
+
+/**
+ * Policies that belong to a commercial (the payroll). The cabinet's own
+ * policies live in the Clients area and stay out of the payroll screens.
+ */
+export async function fetchPayrollPolicies(): Promise<PayrollPolicy[]> {
+  const { data, error } = await createClient()
+    .from("payroll_policies")
+    .select(POLICY_COLS)
+    .not("commercial_id", "is", null)
+    .order("effective_date", { ascending: false });
+  if (error) throw error;
+  return ((data ?? []) as PolicyRow[]).map(mapPolicyRow);
 }
 
 export interface PayrollRaw {
@@ -472,6 +488,7 @@ export async function createPayrollPolicy(
 ): Promise<void> {
   const { error } = await createClient().from("payroll_policies").insert({
     commercial_id: input.commercialId,
+    client_id: input.clientId ?? null,
     product_id: input.productId,
     client_name: input.clientName,
     reference: input.reference,

@@ -100,3 +100,8 @@ export const ROLE_ORDER: Record<UserRole, number> = {
   manager: 3,
   commercial: 4,
 };
+
+/** The cabinet's own clients: the gestionnaire and the direction only. */
+export function canManageClients(role: UserRole): boolean {
+  return role === "gestionnaire" || isAdminLevel(role);
+}

@@ -4,6 +4,7 @@ import {
   canAccessTechnicalSettings,
   canDeletePayroll,
   canEditRates,
+  canManageClients,
   canToggleActive,
   canManageTeam,
   canWritePayroll,
@@ -98,6 +99,12 @@ describe("activating and deactivating accounts", () => {
   it("gestionnaires and commercials handle nobody", () => {
     expect(canToggleActive(caller("gestionnaire"), target("commercial", "me"))).toBe(false);
     expect(canToggleActive(caller("commercial"), target("commercial", "me"))).toBe(false);
+  });
+});
+
+describe("the cabinet clients", () => {
+  it("only the gestionnaire and the direction see them", () => {
+    expect(ROLES.filter(canManageClients)).toEqual(["super_admin", "admin", "gestionnaire"]);
   });
 });
 

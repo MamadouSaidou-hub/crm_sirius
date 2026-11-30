@@ -282,9 +282,30 @@ Section visible de l'admin, du super admin, des managers et des gestionnaires : 
 (commission du cabinet vie + IARD empilée, dépenses de paie, courbe du solde) et graphique « rapporte /
 coûte » par commercial.
 
+## 16. Clients du cabinet
+
+SQL `14_clients.sql`. Le cabinet a ses **propres clients**, jusqu'ici suivis par la gestionnaire dans un
+fichier Excel (le bordereau). Ils sont maintenant dans la plateforme, page **Clients** (`/clients`).
+
+- **Accès** : la gestionnaire, l'admin et le super admin seulement. Ni les managers ni les commerciaux ne
+  voient les clients (règles de la base, journal d'audit sur toute modification).
+- **Fiche client** : nom, type (particulier, société, flotte), téléphone, email, adresse, note. Le téléphone sert
+  à retrouver un client et à refuser les doublons (comparaison sur les 9 derniers chiffres). Pas de CNI.
+- **Liste** : recherche côté serveur (nom ou téléphone), pagination de 25, tableau sur ordinateur et cartes sur
+  téléphone, pour supporter un grand nombre de clients.
+- **Polices** : une police est rattachée à un client et son **commercial est facultatif** : sans commercial,
+  c'est une affaire du cabinet, toute la commission lui revient et la paie l'ignore. Un renouvellement est une
+  police comme une autre : la gestionnaire choisit « Cabinet » ou un commercial.
+- Les polices du cabinet restent hors des écrans de paie (qui ne montrent que les affaires des commerciaux).
+
 ---
 
 ## Prochaines pistes évoquées (non faites)
+
+- **Alertes de renouvellement** (30 jours avant l'expiration d'une police) avec suivi (à relancer, relancé,
+  renouvelé, perdu).
+- **Import de l'historique** du fichier Excel de la gestionnaire (vérification avant écriture, regroupement par
+  client, comparaison de la commission calculée avec celle du fichier).
 
 - **Contrôle des commissions des compagnies** : calculer ce que chaque compagnie doit au cabinet, le
   comparer aux chèques et virements reçus, repérer les écarts.
