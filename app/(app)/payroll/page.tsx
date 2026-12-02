@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Banknote, Download, Landmark, Lock, Scale, Target, TriangleAlert, Users } from "lucide-react";
+import Link from "next/link";
+import { Banknote, Download, FileText, Landmark, Lock, Scale, Target, TriangleAlert, Users } from "lucide-react";
 import { toast } from "sonner";
 import { buildPayrollCsv } from "@/lib/payroll/export";
 import { downloadTextFile } from "@/lib/download";
@@ -168,6 +169,14 @@ export default function PayrollPage() {
               <Button size="sm" variant="outline" onClick={exportMonth}>
                 <Download className="h-4 w-4" />
                 Exporter Excel
+              </Button>
+            )}
+            {canWrite && user.role !== "commercial" && snapshot && lines.length > 0 && (
+              <Button asChild size="sm" variant="outline">
+                <Link href="/payroll/report">
+                  <FileText className="h-4 w-4" />
+                  Rapport de paie
+                </Link>
               </Button>
             )}
             {canWrite && snapshot && (
