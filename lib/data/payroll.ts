@@ -494,6 +494,35 @@ export async function createPayrollPayment(
   if (error) throw error;
 }
 
+/**
+ * Deletes a row by id and checks that something was really deleted: under RLS
+ * a refused delete returns no error, only zero rows.
+ */
+async function deleteRowById(
+  table: "payroll_contracts" | "payroll_policies",
+  id: string,
+): Promise<void> {
+  const { data, error } = await createClient()
+    .from(table)
+    .delete()
+    .eq("id", id)
+    .select("id");
+  if (error) throw error;
+  if (!data || data.length === 0) {
+    throw new Error("Suppression refusée : droits insuffisants.");
+  }
+}
+
+/** Deletes a life contract and its payments (admin level only, RLS). */
+export function deletePayrollContract(id: string): Promise<void> {
+  return deleteRowById("payroll_contracts", id);
+}
+
+/** Deletes an IARD policy (admin level only, RLS). */
+export function deletePayrollPolicy(id: string): Promise<void> {
+  return deleteRowById("payroll_policies", id);
+}
+
 /** Records an IARD policy (manager/admin on their scope — enforced by RLS). */
 export async function createPayrollPolicy(
   input: NewPayrollPolicy,

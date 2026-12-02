@@ -37,6 +37,9 @@ interface PayrollTableProps {
   targets: Targets;
   /** Plan in force for the displayed period. */
   plan: RemunerationPlan;
+  /** Present only for those allowed to delete (admin level, month not closed). */
+  onDeleteContract?: (id: string) => Promise<void>;
+  onDeletePolicy?: (id: string) => Promise<void>;
 }
 
 /** Small label + value pair used in the phone cards. */
@@ -61,6 +64,8 @@ export function PayrollTable({
   period,
   targets,
   plan,
+  onDeleteContract,
+  onDeletePolicy,
 }: PayrollTableProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [payslipLine, setPayslipLine] = useState<PayrollLine | null>(null);
@@ -83,6 +88,8 @@ export function PayrollTable({
       policyById={policyById}
       productById={productById}
       onPayslip={() => setPayslipLine(line)}
+      onDeleteContract={onDeleteContract}
+      onDeletePolicy={onDeletePolicy}
     />
   );
 

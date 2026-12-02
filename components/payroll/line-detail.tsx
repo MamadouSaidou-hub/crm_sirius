@@ -1,4 +1,5 @@
 import { FileText } from "lucide-react";
+import { DeleteEntryButton } from "@/components/payroll/delete-entry-button";
 import type {
   PayrollContract,
   PayrollLine,
@@ -22,6 +23,9 @@ interface LineDetailProps {
   policyById: Map<string, PayrollPolicy>;
   productById: Map<string, PayrollProduct>;
   onPayslip: () => void;
+  /** Present only for those allowed to delete (admin level, month not closed). */
+  onDeleteContract?: (id: string) => Promise<void>;
+  onDeletePolicy?: (id: string) => Promise<void>;
 }
 
 /** Breakdown of one commercial's month: life contracts, then IARD policies. */
@@ -32,6 +36,8 @@ export function LineDetail({
   policyById,
   productById,
   onPayslip,
+  onDeleteContract,
+  onDeletePolicy,
 }: LineDetailProps) {
   return (
     <div>
@@ -62,6 +68,7 @@ export function LineDetail({
                       <th className={cn(TH, "text-right")}>Base</th>
                       <th className={cn(TH, "text-right")}>Taux effectif</th>
                       <th className={cn(TH, "text-right")}>Commission</th>
+                      {onDeleteContract && <th className={TH} />}
                     </tr>
                   </thead>
                   <tbody>
@@ -92,6 +99,15 @@ export function LineDetail({
                             {detail.motifExclusion}
                           </td>
                         )}
+                        {onDeleteContract && (
+                          <td className={cn(TD, "text-right")}>
+                            <DeleteEntryButton
+                              label={contractById.get(detail.contratId)?.clientName ?? "Ce contrat"}
+                              kind="le contrat"
+                              onConfirm={() => onDeleteContract(detail.contratId)}
+                            />
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -115,6 +131,7 @@ export function LineDetail({
                       <th className={cn(TH, "text-right")}>Taux cabinet</th>
                       <th className={cn(TH, "text-right")}>Commission cabinet</th>
                       <th className={cn(TH, "text-right")}>Part commercial</th>
+                      {onDeletePolicy && <th className={TH} />}
                     </tr>
                   </thead>
                   <tbody>
@@ -152,6 +169,15 @@ export function LineDetail({
                               {formatRate(police.retrocession)}
                             </span>
                           </td>
+                          {onDeletePolicy && (
+                            <td className={cn(TD, "text-right")}>
+                              <DeleteEntryButton
+                                label={policy?.clientName ?? "Cette police"}
+                                kind="la police"
+                                onConfirm={() => onDeletePolicy(police.policyId)}
+                              />
+                            </td>
+                          )}
                         </tr>
                       );
                     })}

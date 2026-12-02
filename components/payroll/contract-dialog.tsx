@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FilePlus2 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -60,6 +60,7 @@ export function ContractDialog({
 }: ContractDialogProps) {
   const { open, setOpen, controlled } = useDialogState(controlledOpen, onOpenChange);
   const [saving, setSaving] = useState(false);
+  const submitting = useRef(false);
   const [commercialId, setCommercialId] = useState("");
   const [productId, setProductId] = useState("");
   const [clientName, setClientName] = useState("");
@@ -79,6 +80,17 @@ export function ContractDialog({
     if (!open) return;
     fetchInsurers().then(setInsurers).catch(() => setInsurers([]));
   }, [open]);
+
+  /** Empties the form so the same contract cannot be saved twice by mistake. */
+  const resetForm = () => {
+    setCommercialId("");
+    setProductId("");
+    setClientName("");
+    setSignatureDate(new Date().toISOString().slice(0, 10));
+    setSubscription("0");
+    setPremium("");
+    setDuration("120");
+  };
 
   const onProductChange = (id: string) => {
     setProductId(id);
@@ -101,10 +113,14 @@ export function ContractDialog({
       toast.error(parsed.error.issues[0]?.message ?? "Données invalides");
       return;
     }
+    // A second click while the first save is running would create a duplicate.
+    if (submitting.current) return;
+    submitting.current = true;
     setSaving(true);
     try {
       await createPayrollContract(parsed.data);
       toast.success("Contrat enregistré");
+      resetForm();
       setOpen(false);
       onCreated();
     } catch (error) {
@@ -112,6 +128,7 @@ export function ContractDialog({
         writeErrorMessage(error, "Création impossible. Vérifiez vos droits et réessayez."),
       );
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   };

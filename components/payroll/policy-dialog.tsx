@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ShieldPlus } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -94,6 +94,7 @@ export function PolicyDialog({
 }: PolicyDialogProps) {
   const { open, setOpen, controlled } = useDialogState(controlledOpen, onOpenChange);
   const [saving, setSaving] = useState(false);
+  const submitting = useRef(false);
   const [insurers, setInsurers] = useState<Insurer[]>([]);
   const [commercialId, setCommercialId] = useState(allowCabinet ? CABINET : "");
   const [productId, setProductId] = useState("");
@@ -172,6 +173,9 @@ export function PolicyDialog({
   ]);
 
   const reset = () => {
+    setCommercialId(allowCabinet ? CABINET : "");
+    setProductId("");
+    setEffectiveDate(new Date().toISOString().slice(0, 10));
     if (!client) setClientName("");
     setReference("");
     setExpiryDate("");
@@ -210,6 +214,9 @@ export function PolicyDialog({
       toast.error("Aucune convention applicable : ajoutez-la dans « Conventions & taux ».");
       return;
     }
+    // A second click while the first save is running would create a duplicate.
+    if (submitting.current) return;
+    submitting.current = true;
     setSaving(true);
     try {
       await createPayrollPolicy({
@@ -237,6 +244,7 @@ export function PolicyDialog({
         writeErrorMessage(error, "Création impossible. Vérifiez vos droits et réessayez."),
       );
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   };

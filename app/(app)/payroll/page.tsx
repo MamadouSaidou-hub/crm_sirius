@@ -17,7 +17,12 @@ import {
 import { driftOf, isClosable, monthName } from "@/lib/payroll/closing";
 import { MissingAgreementError, MissingPlanError } from "@/lib/payroll/rates";
 import { CURRENT_PERIOD } from "@/lib/data/performance";
-import { fetchPayrollSnapshot, type PayrollSnapshot } from "@/lib/data/payroll";
+import {
+  deletePayrollContract,
+  deletePayrollPolicy,
+  fetchPayrollSnapshot,
+  type PayrollSnapshot,
+} from "@/lib/data/payroll";
 import { OBJECTIF_MENSUEL_COMMERCIAL } from "@/lib/payroll/config";
 import { targetOf } from "@/lib/payroll/objectives";
 import { formatFCFA, formatFCFACompact } from "@/lib/utils";
@@ -126,6 +131,16 @@ export default function PayrollPage() {
     });
     downloadTextFile(`paie-${period}.csv`, csv);
     toast.success(`Export de ${period} téléchargé`);
+  };
+  // Deleting is for the administration, and never on a closed month.
+  const canDelete = isAdminLevel(user.role) && !closing.closed;
+  const removeContract = async (id: string) => {
+    await deletePayrollContract(id);
+    await load();
+  };
+  const removePolicy = async (id: string) => {
+    await deletePayrollPolicy(id);
+    await load();
   };
   const totalPay = lines.reduce((s, l) => s + l.total, 0);
   const totalProduction = lines.reduce((s, l) => s + l.production, 0);
@@ -312,6 +327,8 @@ export default function PayrollPage() {
             period={period}
             targets={targets}
             plan={snapshot.plan}
+            onDeleteContract={canDelete ? removeContract : undefined}
+            onDeletePolicy={canDelete ? removePolicy : undefined}
           />
           {monthPolicies.length > 0 && (
             <PoliciesTable

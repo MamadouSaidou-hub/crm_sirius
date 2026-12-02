@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -53,6 +53,7 @@ export function PaymentDialog({
 }: PaymentDialogProps) {
   const { open, setOpen, controlled } = useDialogState(controlledOpen, onOpenChange);
   const [saving, setSaving] = useState(false);
+  const submitting = useRef(false);
   const [contractId, setContractId] = useState("");
   const [amount, setAmount] = useState("");
 
@@ -66,6 +67,9 @@ export function PaymentDialog({
       toast.error(parsed.error.issues[0]?.message ?? "Données invalides");
       return;
     }
+    // A second click while the first save is running would create a duplicate.
+    if (submitting.current) return;
+    submitting.current = true;
     setSaving(true);
     try {
       await createPayrollPayment(
@@ -84,6 +88,7 @@ export function PaymentDialog({
         writeErrorMessage(error, "Enregistrement impossible. Vérifiez vos droits."),
       );
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   };
