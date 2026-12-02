@@ -19,6 +19,7 @@ import { monthName } from "@/lib/payroll/closing";
 import { formatFCFACompact, formatNumber } from "@/lib/utils";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { ObjectiveBar } from "@/components/payroll/objective-bar";
+import { BulkObjectivesDialog } from "@/components/performance/bulk-objectives-dialog";
 import { SetObjectiveDialog } from "@/components/performance/set-objective-dialog";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Badge } from "@/components/ui/badge";
@@ -76,6 +77,7 @@ export function TeamSection({ user, period }: { user: User; period: string }) {
   const [failed, setFailed] = useState(false);
   const [version, reload] = useReducer((x: number) => x + 1, 0);
   const [objectiveTarget, setObjectiveTarget] = useState<User | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const canSet = canSetObjectives(user.role);
 
   useEffect(() => {
@@ -122,9 +124,17 @@ export function TeamSection({ user, period }: { user: User; period: string }) {
             Production (vie et IARD) contre objectif, et ce que gagne chaque commercial.
           </p>
         </div>
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/payroll">Voir la paie détaillée</Link>
-        </Button>
+        <div className="flex gap-2">
+          {canSet && rows.length > 0 && (
+            <Button size="sm" onClick={() => setBulkOpen(true)}>
+              <Target className="h-4 w-4" />
+              Objectifs de l&apos;équipe
+            </Button>
+          )}
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/payroll">Voir la paie détaillée</Link>
+          </Button>
+        </div>
       </div>
 
       {rows.length === 0 ? (
@@ -259,6 +269,20 @@ export function TeamSection({ user, period }: { user: User; period: string }) {
         </>
       )}
 
+      {canSet && (
+        <BulkObjectivesDialog
+          open={bulkOpen}
+          members={rows.map((r) => ({
+            id: r.line.commercialId,
+            name: r.line.commercial.name,
+            target: r.target,
+          }))}
+          period={period}
+          setBy={user.id}
+          onOpenChange={setBulkOpen}
+          onSaved={reload}
+        />
+      )}
       {canSet && (
         <SetObjectiveDialog
           target={objectiveTarget}

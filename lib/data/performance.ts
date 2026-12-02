@@ -67,6 +67,26 @@ export async function fetchObjective(
   return data ? mapObjective(data as ObjectiveRow) : null;
 }
 
+/** Sets the objective of several commercials for one month in a single call. */
+export async function upsertObjectives(
+  entries: Array<{ userId: string; targetAmount: number }>,
+  setBy: string,
+  period: string,
+): Promise<void> {
+  if (entries.length === 0) return;
+  const supabase = createClient();
+  const { error } = await supabase.from("objectives").upsert(
+    entries.map((e) => ({
+      user_id: e.userId,
+      period,
+      target_amount: e.targetAmount,
+      set_by: setBy,
+    })),
+    { onConflict: "user_id,period" },
+  );
+  if (error) throw error;
+}
+
 export async function upsertObjective(
   userId: string,
   targetAmount: number,
