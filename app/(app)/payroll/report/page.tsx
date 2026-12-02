@@ -14,7 +14,7 @@ import { formatNumber } from "@/lib/utils";
 import { PageHeader } from "@/components/shared/page-header";
 import { Forbidden } from "@/components/shared/forbidden";
 import { PeriodSelector } from "@/components/performance/period-selector";
-import { formatRate } from "@/components/payroll/payroll-explainer";
+import { formatRate, formatRateSplit } from "@/components/payroll/payroll-explainer";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -236,7 +236,7 @@ export default function PayrollReportPage() {
                       <tr className="text-left text-neutral-500">
                         <th className="px-2 py-1">Vie / retraite — client</th>
                         <th className="px-2 py-1 text-right">Base</th>
-                        <th className="px-2 py-1 text-right">Taux</th>
+                        <th className="px-2 py-1 text-right">Taux cabinet × commercial</th>
                         <th className="px-2 py-1 text-right">Commission</th>
                       </tr>
                     </thead>
@@ -247,7 +247,7 @@ export default function PayrollReportPage() {
                           <tr key={c.contratId}>
                             <td className={TD}>{contractName.get(c.contratId) ?? "Contrat"}</td>
                             <td className={`${TD} text-right`}>{fcfa(c.assiette)}</td>
-                            <td className={`${TD} text-right`}>{formatRate(c.tauxCommission)}</td>
+                            <td className={`${TD} text-right`}>{formatRateSplit(c.tauxCabinet, c.retrocession)}</td>
                             <td className={`${TD} text-right`}>{fcfa(c.commissionAcquisition)}</td>
                           </tr>
                         ))}

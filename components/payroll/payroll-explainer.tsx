@@ -9,6 +9,11 @@ export function formatRate(rate: number): string {
   return `${(rate * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 }
 
+/** "10 % × 20 %": the cabinet rate, then the share the commercial receives. */
+export function formatRateSplit(tauxCabinet: number, retrocession: number): string {
+  return `${formatRate(tauxCabinet)} × ${formatRate(retrocession)}`;
+}
+
 interface PayrollExplainerProps {
   /** Plan in force for the displayed period. */
   plan: RemunerationPlan;

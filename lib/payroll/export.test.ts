@@ -48,6 +48,8 @@ function line(over: Partial<PayrollExportLine> = {}): PayrollExportLine {
         eligible: true,
         motifExclusion: null,
         assiette: 700_000,
+        tauxCabinet: 0.03,
+        retrocession: 0.2,
         tauxCommission: 0.006,
         commissionAcquisition: 4_200,
         production: 700_000,
@@ -95,7 +97,7 @@ describe("buildPayrollCsv", () => {
 
   it("lists the life and IARD detail", () => {
     expect(csv).toContain("DÉTAIL VIE / RETRAITE");
-    expect(rows).toContain("Awa Diop;clienttest1;1;700000;0,6 %;4200");
+    expect(rows).toContain("Awa Diop;clienttest1;1;700000;3 %;20 %;4200");
     expect(csv).toContain("DÉTAIL IARD");
     expect(rows).toContain("Awa Diop;Imam Said;295500;25 %;100 %;76875;20 %;15375");
   });

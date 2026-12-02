@@ -99,7 +99,15 @@ export function buildPayrollCsv(input: PayrollExportInput): string {
     out.push("");
     out.push(row(["DÉTAIL VIE / RETRAITE"]));
     out.push(
-      row(["Commercial", "Client", "Mois du contrat", "Base", "Taux effectif", "Commission"]),
+      row([
+        "Commercial",
+        "Client",
+        "Mois du contrat",
+        "Base",
+        "Taux cabinet",
+        "Part commercial",
+        "Commission",
+      ]),
     );
     for (const { l, c } of vie) {
       out.push(
@@ -108,7 +116,8 @@ export function buildPayrollCsv(input: PayrollExportInput): string {
           input.contractName(c.contratId),
           c.age,
           c.assiette,
-          percent(c.tauxCommission),
+          percent(c.tauxCabinet),
+          percent(c.retrocession),
           c.commissionAcquisition,
         ]),
       );

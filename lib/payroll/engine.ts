@@ -62,6 +62,10 @@ export interface ContratDetail {
   eligible: boolean;
   motifExclusion: string | null;
   assiette: number;
+  /** Cabinet commission rate on this contract (0 when not eligible). */
+  tauxCabinet: number;
+  /** Share of the cabinet commission passed on to the commercial (0 when not eligible). */
+  retrocession: number;
   /** Effective acquisition rate: cabinet rate x retrocession (0 when not eligible). */
   tauxCommission: number;
   commissionAcquisition: number;
@@ -186,6 +190,8 @@ export function calculerRemuneration(
             ? `Sorti du périmètre (>${contractPlan.dureeMois} mois)`
             : "Contrat pas encore signé sur cette période",
         assiette: 0,
+        tauxCabinet: 0,
+        retrocession: 0,
         tauxCommission: 0,
         commissionAcquisition: 0,
         production: 0,
@@ -208,7 +214,8 @@ export function calculerRemuneration(
     const assiette = calculerAssiette(produit, contrat, age, versementsDuMois);
     const retrocession =
       input.tauxRetrocession?.(contrat.id) ?? contractPlan.tauxRetrocession;
-    const tauxCommission = input.tauxCabinet(contrat.id) * retrocession;
+    const tauxCabinet = input.tauxCabinet(contrat.id);
+    const tauxCommission = tauxCabinet * retrocession;
 
     return {
       contratId: contrat.id,
@@ -216,6 +223,8 @@ export function calculerRemuneration(
       eligible: true,
       motifExclusion: null,
       assiette,
+      tauxCabinet,
+      retrocession,
       tauxCommission,
       commissionAcquisition: assiette * tauxCommission,
       production,

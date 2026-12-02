@@ -7,7 +7,7 @@ import type {
   PayrollProduct,
 } from "@/lib/data/payroll";
 import type { RemunerationPlan } from "@/lib/payroll/rates";
-import { formatRate } from "@/components/payroll/payroll-explainer";
+import { formatRate, formatRateSplit } from "@/components/payroll/payroll-explainer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn, formatNumber } from "@/lib/utils";
@@ -66,7 +66,7 @@ export function LineDetail({
                       <th className={cn(TH, "text-left")}>Client</th>
                       <th className={cn(TH, "text-left")}>Mois</th>
                       <th className={cn(TH, "text-right")}>Base</th>
-                      <th className={cn(TH, "text-right")}>Taux effectif</th>
+                      <th className={cn(TH, "text-right")}>Taux (cabinet × commercial)</th>
                       <th className={cn(TH, "text-right")}>Commission</th>
                       {onDeleteContract && <th className={TH} />}
                     </tr>
@@ -88,7 +88,7 @@ export function LineDetail({
                               {formatNumber(detail.assiette)}
                             </td>
                             <td className={cn(TD, "text-right text-muted-foreground")}>
-                              {formatRate(detail.tauxCommission)}
+                              {formatRateSplit(detail.tauxCabinet, detail.retrocession)}
                             </td>
                             <td className={cn(TD, "text-right font-semibold")}>
                               {formatNumber(detail.commissionAcquisition)}

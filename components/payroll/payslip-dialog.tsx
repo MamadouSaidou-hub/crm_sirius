@@ -8,7 +8,7 @@ import type {
   PayrollProduct,
 } from "@/lib/data/payroll";
 import { attainment } from "@/lib/data/performance";
-import { formatRate } from "@/components/payroll/payroll-explainer";
+import { formatRate, formatRateSplit } from "@/components/payroll/payroll-explainer";
 import { formatFCFA } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -155,7 +155,7 @@ export function PayslipDialog({
                       <tr className="text-left text-neutral-500">
                         <th className="px-2 py-1">Client</th>
                         <th className="px-2 py-1 text-right">Base</th>
-                        <th className="px-2 py-1 text-right">Taux</th>
+                        <th className="px-2 py-1 text-right">Taux cabinet × commercial</th>
                         <th className="px-2 py-1 text-right">Commission</th>
                       </tr>
                     </thead>
@@ -169,7 +169,7 @@ export function PayslipDialog({
                             </td>
                             <td className={`${CELL} text-right`}>{formatFCFA(c.assiette)}</td>
                             <td className={`${CELL} text-right`}>
-                              {formatRate(c.tauxCommission)}
+                              {formatRateSplit(c.tauxCabinet, c.retrocession)}
                             </td>
                             <td className={`${CELL} text-right`}>
                               {formatFCFA(c.commissionAcquisition)}
