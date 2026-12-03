@@ -107,8 +107,27 @@ export default function ProductionReportPage() {
     return buildProductionReport({
       lines: snapshot.lines,
       targets: snapshot.targets,
-      contractProduct: new Map(snapshot.contracts.map((c) => [c.id, c.produitId])),
-      policyProduct: new Map(snapshot.policies.map((p) => [p.id, p.produitId])),
+      contracts: new Map(
+        snapshot.contracts.map((c) => [
+          c.id,
+          { clientName: c.clientName, productId: c.produitId, dateSignature: c.dateSignature },
+        ]),
+      ),
+      policies: new Map(
+        snapshot.policies.map((p) => [
+          p.id,
+          {
+            clientName: p.clientName,
+            productId: p.produitId,
+            dateEffet: p.dateEffet,
+            primeNette: p.primeNette,
+            fga: p.fga,
+            taxes: p.taxes,
+            accessoires: p.accessoires,
+            primeTtc: p.primeTtc,
+          },
+        ]),
+      ),
       productLabel: new Map(snapshot.products.map((p) => [p.id, p.label])),
     });
   }, [snapshot]);
@@ -341,6 +360,113 @@ export default function ProductionReportPage() {
                 </span>
               ))}
             </div>
+          </section>
+
+          <section className="page-break mt-10">
+            <h2 className="mb-1 text-sm font-bold uppercase">4. Détail par commercial</h2>
+            <p className="mb-2 text-xs text-neutral-500">
+              Chaque ligne ci-dessous compose la production du tableau 1. Montants en FCFA ; la
+              prime TTC des polices IARD (nette + FGA + taxes + accessoires) est ce qui compte
+              pour l&apos;objectif.
+            </p>
+            {report.rows.map((r) => (
+              <div key={r.commercialId} className="avoid-break mt-6">
+                <p className="mb-1 flex justify-between border-b border-neutral-800 pb-1 font-semibold">
+                  <span>{r.name}</span>
+                  <span>
+                    {fcfa(r.total)} F — vie {fcfa(r.vie)} + IARD {fcfa(r.iard)}
+                  </span>
+                </p>
+
+                {r.policyRows.length > 0 && (
+                  <table className="mb-2 w-full text-[11px]">
+                    <thead>
+                      <tr className="text-left text-neutral-500">
+                        <th className="px-1.5 py-1">IARD — effet</th>
+                        <th className="px-1.5 py-1">Assuré</th>
+                        <th className="px-1.5 py-1">Produit</th>
+                        <th className="px-1.5 py-1 text-right">Nette</th>
+                        <th className="px-1.5 py-1 text-right">FGA</th>
+                        <th className="px-1.5 py-1 text-right">Taxes</th>
+                        <th className="px-1.5 py-1 text-right">Access.</th>
+                        <th className="px-1.5 py-1 text-right">TTC</th>
+                        <th className="px-1.5 py-1 text-right">Comm. cabinet</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {r.policyRows.map((p) => (
+                        <tr key={p.policyId}>
+                          <td className={TD}>
+                            {p.dateEffet ? new Date(p.dateEffet).toLocaleDateString("fr-FR") : "—"}
+                          </td>
+                          <td className={TD}>{p.client}</td>
+                          <td className={TD}>{p.product}</td>
+                          <td className={`${TD} text-right`}>{fcfa(p.primeNette)}</td>
+                          <td className={`${TD} text-right`}>{fcfa(p.fga)}</td>
+                          <td className={`${TD} text-right`}>{fcfa(p.taxes)}</td>
+                          <td className={`${TD} text-right`}>{fcfa(p.accessoires)}</td>
+                          <td className={`${TD} text-right font-semibold`}>{fcfa(p.production)}</td>
+                          <td className={`${TD} text-right`}>{fcfa(p.commissionCabinet)}</td>
+                        </tr>
+                      ))}
+                      <tr className="font-semibold">
+                        <td className="px-1.5 py-1" colSpan={7}>
+                          Sous-total IARD
+                        </td>
+                        <td className="px-1.5 py-1 text-right">{fcfa(r.iard)}</td>
+                        <td className="px-1.5 py-1 text-right">
+                          {fcfa(r.policyRows.reduce((s, p) => s + p.commissionCabinet, 0))}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                )}
+
+                {r.contractRows.length > 0 && (
+                  <table className="mb-2 w-full text-[11px]">
+                    <thead>
+                      <tr className="text-left text-neutral-500">
+                        <th className="px-1.5 py-1">Vie / retraite — client</th>
+                        <th className="px-1.5 py-1">Produit</th>
+                        <th className="px-1.5 py-1">Signature</th>
+                        <th className="px-1.5 py-1 text-right">Mois n°</th>
+                        <th className="px-1.5 py-1 text-right">Versements du mois</th>
+                        <th className="px-1.5 py-1 text-right">Comm. cabinet</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {r.contractRows.map((c) => (
+                        <tr key={c.contractId}>
+                          <td className={TD}>{c.client}</td>
+                          <td className={TD}>{c.product}</td>
+                          <td className={TD}>
+                            {c.dateSignature
+                              ? new Date(c.dateSignature).toLocaleDateString("fr-FR")
+                              : "—"}
+                          </td>
+                          <td className={`${TD} text-right`}>{c.age}</td>
+                          <td className={`${TD} text-right font-semibold`}>{fcfa(c.production)}</td>
+                          <td className={`${TD} text-right`}>{fcfa(c.commissionCabinet)}</td>
+                        </tr>
+                      ))}
+                      <tr className="font-semibold">
+                        <td className="px-1.5 py-1" colSpan={4}>
+                          Sous-total vie
+                        </td>
+                        <td className="px-1.5 py-1 text-right">{fcfa(r.vie)}</td>
+                        <td className="px-1.5 py-1 text-right">
+                          {fcfa(r.contractRows.reduce((s, c) => s + c.commissionCabinet, 0))}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                )}
+
+                {r.policyRows.length === 0 && r.contractRows.length === 0 && (
+                  <p className="px-1.5 text-xs text-neutral-500">Aucune production ce mois.</p>
+                )}
+              </div>
+            ))}
           </section>
 
           <footer className="mt-10 border-t border-neutral-300 pt-3 text-xs text-neutral-500">

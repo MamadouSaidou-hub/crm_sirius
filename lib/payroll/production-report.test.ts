@@ -62,12 +62,26 @@ function line(over: Partial<ProductionLineInput>): ProductionLineInput {
 }
 
 const maps = {
-  contractProduct: new Map([
-    ["c-1", "prod-etudes"],
-    ["c-2", "prod-etudes"],
-    ["c-3", "prod-retraite"],
+  contracts: new Map([
+    ["c-1", { clientName: "Client Un", productId: "prod-etudes", dateSignature: "2026-11-03" }],
+    ["c-2", { clientName: "Client Deux", productId: "prod-etudes", dateSignature: "2026-11-10" }],
+    ["c-3", { clientName: "Client Trois", productId: "prod-retraite", dateSignature: "2026-11-15" }],
   ]),
-  policyProduct: new Map([["p-1", "prod-auto"]]),
+  policies: new Map([
+    [
+      "p-1",
+      {
+        clientName: "Assuré Un",
+        productId: "prod-auto",
+        dateEffet: "2026-11-18",
+        primeNette: 90_000,
+        fga: 2_000,
+        taxes: 6_000,
+        accessoires: 2_000,
+        primeTtc: 100_000,
+      },
+    ],
+  ]),
   productLabel: new Map([
     ["prod-etudes", "NSIA Etudes"],
     ["prod-retraite", "Retraite simple"],
@@ -143,6 +157,31 @@ describe("buildProductionReport", () => {
     expect(report.totals.achievement).toBeCloseTo(1);
   });
 
+  it("lists every policy and contract behind the figures", () => {
+    const awa = report.rows.find((r) => r.commercialId === "u-1");
+    expect(awa?.policyRows).toEqual([
+      {
+        policyId: "p-1",
+        dateEffet: "2026-11-18",
+        client: "Assuré Un",
+        product: "Auto NSIA",
+        primeNette: 90_000,
+        fga: 2_000,
+        taxes: 6_000,
+        accessoires: 2_000,
+        production: 100_000,
+        commissionCabinet: 18_000,
+      },
+    ]);
+    // The out-of-scope contract (c-3) has no payment counted.
+    expect(awa?.contractRows.map((c) => c.client)).toEqual(["Client Deux", "Client Un"]);
+    // The detail adds up to the line totals.
+    const detailVie = awa?.contractRows.reduce((s, c) => s + c.production, 0);
+    const detailIard = awa?.policyRows.reduce((s, p) => s + p.production, 0);
+    expect(detailVie).toBe(awa?.vie);
+    expect(detailIard).toBe(awa?.iard);
+  });
+
   it("handles an empty team", () => {
     const empty = buildProductionReport({ ...maps, targets: {}, lines: [] });
     expect(empty.totals.total).toBe(0);
@@ -173,5 +212,7 @@ describe("buildProductionCsv", () => {
     expect(rows).toContain("Awa Diop;600000;0;600000;500000;120 %;10000;1;0");
     expect(rows).toContain("TOTAL;600000;0;600000;500000;120 %;10000;1;0");
     expect(rows).toContain("Retraite simple;600000;1;100 %");
+    expect(rows).toContain("DÉTAIL VIE / RETRAITE");
+    expect(rows).toContain("Awa Diop;Client Trois;Retraite simple;2026-11-15;1;600000;10000");
   });
 });

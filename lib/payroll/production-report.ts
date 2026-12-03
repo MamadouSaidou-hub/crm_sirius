@@ -1,7 +1,8 @@
 /**
  * Monthly production report for the management: who produced what, against
- * which objective, on which products. Pure and DB-free (see the page for the
- * loading and the layout).
+ * which objective, on which products, down to each policy and contract so
+ * every figure can be traced. Pure and DB-free (see the page for the loading
+ * and the layout).
  */
 
 import type { RemunerationResult } from "@/lib/payroll/engine";
@@ -9,6 +10,55 @@ import { targetOf, type Targets } from "@/lib/payroll/objectives";
 
 export interface ProductionLineInput extends RemunerationResult {
   commercial: { name: string };
+}
+
+/** A life contract, as needed to describe its production. */
+export interface ContractInfo {
+  clientName: string;
+  productId: string;
+  /** 'YYYY-MM-DD' */
+  dateSignature: string;
+}
+
+/** An IARD policy, as needed to describe its production. */
+export interface PolicyInfo {
+  clientName: string;
+  productId: string;
+  /** 'YYYY-MM-DD' */
+  dateEffet: string;
+  primeNette: number;
+  fga: number;
+  taxes: number;
+  accessoires: number;
+  primeTtc: number;
+}
+
+/** One IARD policy taking effect in the month. */
+export interface PolicyDetailRow {
+  policyId: string;
+  dateEffet: string;
+  client: string;
+  product: string;
+  primeNette: number;
+  fga: number;
+  taxes: number;
+  accessoires: number;
+  /** What counts as production: the prime TTC (the prime nette when no TTC). */
+  production: number;
+  commissionCabinet: number;
+}
+
+/** One life contract with a payment in the month. */
+export interface ContractDetailRow {
+  contractId: string;
+  client: string;
+  product: string;
+  dateSignature: string;
+  /** Contract age in months (1 = signature month). */
+  age: number;
+  /** Payments received in the month. */
+  production: number;
+  commissionCabinet: number;
 }
 
 export interface ProductionRow {
@@ -28,6 +78,8 @@ export interface ProductionRow {
   policies: number;
   /** Share of the team's total production (0..1). */
   share: number;
+  contractRows: ContractDetailRow[];
+  policyRows: PolicyDetailRow[];
 }
 
 export interface ProductRow {
@@ -59,10 +111,10 @@ export interface ProductionReport {
 export interface ProductionReportInput {
   lines: ProductionLineInput[];
   targets: Targets;
-  /** contract id -> product id */
-  contractProduct: ReadonlyMap<string, string>;
-  /** policy id -> product id */
-  policyProduct: ReadonlyMap<string, string>;
+  /** contract id -> contract */
+  contracts: ReadonlyMap<string, ContractInfo>;
+  /** policy id -> policy */
+  policies: ReadonlyMap<string, PolicyInfo>;
   /** product id -> label */
   productLabel: ReadonlyMap<string, string>;
 }
@@ -71,6 +123,7 @@ const sum = (values: number[]): number => values.reduce((s, v) => s + v, 0);
 
 export function buildProductionReport(input: ProductionReportInput): ProductionReport {
   const { lines, targets } = input;
+  const labelOf = (productId: string) => input.productLabel.get(productId) ?? "Produit";
   const byProduct = new Map<string, { production: number; count: number }>();
   const addProduct = (productId: string, amount: number) => {
     const current = byProduct.get(productId) ?? { production: 0, count: 0 };
@@ -81,15 +134,40 @@ export function buildProductionReport(input: ProductionReportInput): ProductionR
   };
 
   const draft = lines.map((line) => {
-    const paying = line.contrats.filter((c) => c.eligible && c.production > 0);
-    for (const c of paying) {
-      const productId = input.contractProduct.get(c.contratId);
-      if (productId) addProduct(productId, c.production);
+    const contractRows: ContractDetailRow[] = [];
+    for (const c of line.contrats) {
+      if (!c.eligible || c.production <= 0) continue;
+      const info = input.contracts.get(c.contratId);
+      if (info) addProduct(info.productId, c.production);
+      contractRows.push({
+        contractId: c.contratId,
+        client: info?.clientName ?? "Contrat",
+        product: info ? labelOf(info.productId) : "—",
+        dateSignature: info?.dateSignature ?? "",
+        age: c.age,
+        production: c.production,
+        commissionCabinet: c.assiette * c.tauxCabinet,
+      });
     }
-    for (const p of line.polices) {
-      const productId = input.policyProduct.get(p.policyId);
-      if (productId) addProduct(productId, p.production);
-    }
+
+    const policyRows: PolicyDetailRow[] = line.polices.map((p) => {
+      const info = input.policies.get(p.policyId);
+      if (info) addProduct(info.productId, p.production);
+      return {
+        policyId: p.policyId,
+        dateEffet: info?.dateEffet ?? "",
+        client: info?.clientName ?? "Police",
+        product: info ? labelOf(info.productId) : "—",
+        primeNette: info?.primeNette ?? 0,
+        fga: info?.fga ?? 0,
+        taxes: info?.taxes ?? 0,
+        accessoires: info?.accessoires ?? 0,
+        production: p.production,
+        commissionCabinet: p.commissionCabinet,
+      };
+    });
+    contractRows.sort((a, b) => a.client.localeCompare(b.client, "fr"));
+    policyRows.sort((a, b) => a.dateEffet.localeCompare(b.dateEffet) || a.client.localeCompare(b.client, "fr"));
 
     const total = line.production;
     const target = targetOf(targets, line.commercialId);
@@ -102,10 +180,12 @@ export function buildProductionReport(input: ProductionReportInput): ProductionR
       target,
       achievement: target > 0 ? total / target : 0,
       commissionCabinet:
-        sum(line.contrats.map((c) => c.assiette * c.tauxCabinet)) +
-        sum(line.polices.map((p) => p.commissionCabinet)),
-      contracts: paying.length,
-      policies: line.polices.length,
+        sum(contractRows.map((c) => c.commissionCabinet)) +
+        sum(policyRows.map((p) => p.commissionCabinet)),
+      contracts: contractRows.length,
+      policies: policyRows.length,
+      contractRows,
+      policyRows,
     };
   });
 
@@ -118,7 +198,7 @@ export function buildProductionReport(input: ProductionReportInput): ProductionR
   const products: ProductRow[] = [...byProduct.entries()]
     .map(([productId, value]) => ({
       productId,
-      label: input.productLabel.get(productId) ?? "Produit",
+      label: labelOf(productId),
       production: value.production,
       count: value.count,
       share: productsTotal > 0 ? value.production / productsTotal : 0,
@@ -160,13 +240,13 @@ export function buildProductionCsv(period: string, report: ProductionReport): st
   const row = (cells: Array<string | number>) => cells.map(cell).join(";");
   const percent = (ratio: number) => `${Math.round(ratio * 100)} %`;
 
-  return [
+  const out: string[] = [
     row([`Production des commerciaux — ${period}`]),
     "",
     row([
       "Commercial",
-      "Production vie",
-      "Production IARD",
+      "Production vie (versements)",
+      "Production IARD (primes TTC)",
       "Production totale",
       "Objectif",
       "Atteinte",
@@ -201,5 +281,60 @@ export function buildProductionCsv(period: string, report: ProductionReport): st
     "",
     row(["Produit", "Production", "Nombre", "Part"]),
     ...report.products.map((p) => row([p.label, p.production, p.count, percent(p.share)])),
-  ].join("\r\n");
+  ];
+
+  const policies = report.rows.flatMap((r) => r.policyRows.map((p) => ({ name: r.name, p })));
+  if (policies.length > 0) {
+    out.push(
+      "",
+      row(["DÉTAIL IARD"]),
+      row([
+        "Commercial",
+        "Date d'effet",
+        "Assuré",
+        "Produit",
+        "Prime nette",
+        "FGA",
+        "Taxes",
+        "Accessoires",
+        "Prime TTC (production)",
+        "Commission cabinet",
+      ]),
+      ...policies.map(({ name, p }) =>
+        row([
+          name,
+          p.dateEffet,
+          p.client,
+          p.product,
+          p.primeNette,
+          p.fga,
+          p.taxes,
+          p.accessoires,
+          p.production,
+          p.commissionCabinet,
+        ]),
+      ),
+    );
+  }
+
+  const contracts = report.rows.flatMap((r) => r.contractRows.map((c) => ({ name: r.name, c })));
+  if (contracts.length > 0) {
+    out.push(
+      "",
+      row(["DÉTAIL VIE / RETRAITE"]),
+      row([
+        "Commercial",
+        "Client",
+        "Produit",
+        "Date de signature",
+        "Mois du contrat",
+        "Versements du mois",
+        "Commission cabinet",
+      ]),
+      ...contracts.map(({ name, c }) =>
+        row([name, c.client, c.product, c.dateSignature, c.age, c.production, c.commissionCabinet]),
+      ),
+    );
+  }
+  return out.join("\r\n");
 }
