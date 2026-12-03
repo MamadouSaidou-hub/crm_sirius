@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Banknote, HandCoins, Scale, TrendingUp } from "lucide-react";
 import type { User } from "@/lib/types";
 import { fetchProfitability, type ProfitabilitySnapshot } from "@/lib/data/payroll";
-import { recentPeriods } from "@/lib/data/performance";
+import { periodsEndingAt } from "@/lib/payroll/objectives";
 import { periodLabel } from "@/lib/date";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { ProfitabilityChart } from "@/components/dashboard/profitability-chart";
@@ -33,14 +33,14 @@ function signed(amount: number): string {
 }
 
 /** Cabinet P&L on commercials: what it spends vs what they bring in. */
-export function ProfitabilitySection({ user }: { user: User }) {
+export function ProfitabilitySection({ user, period }: { user: User; period: string }) {
   const [snapshot, setSnapshot] = useState<ProfitabilitySnapshot | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
-    // recentPeriods is newest-first; the chart reads oldest-first.
-    const periods = recentPeriods(6).reverse();
+    // Six months ending at the chosen one, oldest first (the chart reads left to right).
+    const periods = periodsEndingAt(period, 6);
     fetchProfitability(user, periods)
       .then((data) => {
         if (active) setSnapshot(data);
@@ -51,7 +51,7 @@ export function ProfitabilitySection({ user }: { user: User }) {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, period]);
 
   if (failed) return null;
   if (!snapshot) return null;

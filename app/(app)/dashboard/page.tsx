@@ -14,6 +14,7 @@ import { isToday } from "date-fns";
 import { toast } from "sonner";
 import { useMockUser } from "@/lib/mock-auth";
 import { CURRENT_PERIOD } from "@/lib/data/performance";
+import { PeriodSelector } from "@/components/performance/period-selector";
 import {
   fetchProspects,
   type ProspectListItem,
@@ -53,6 +54,8 @@ import { ROLE_LABELS } from "@/lib/constants";
 export default function DashboardPage() {
   const { user } = useMockUser();
   const isCommercial = user.role === "commercial";
+  // Month shown by the team and profitability sections.
+  const [period, setPeriod] = useState(CURRENT_PERIOD);
 
   const [prospects, setProspects] = useState<ProspectListItem[] | null>(null);
   const [tasks, setTasks] = useState<TaskWithRefs[]>([]);
@@ -131,12 +134,15 @@ export default function DashboardPage() {
             : `Vue ${ROLE_LABELS[user.role].toLowerCase()} — performance de l'équipe`
         }
         actions={
-          <Button asChild>
-            <Link href="/simulation">
-              <FileText className="h-4 w-4" />
-              Nouveau devis
-            </Link>
-          </Button>
+          <>
+            {!isCommercial && <PeriodSelector value={period} onChange={setPeriod} />}
+            <Button asChild>
+              <Link href="/simulation">
+                <FileText className="h-4 w-4" />
+                Nouveau devis
+              </Link>
+            </Button>
+          </>
         }
       />
 
@@ -195,7 +201,7 @@ export default function DashboardPage() {
         </div>
       ) : (
         <>
-          {canSetObjectives(user.role) && <TeamSection user={user} period={CURRENT_PERIOD} />}
+          {canSetObjectives(user.role) && <TeamSection user={user} period={period} />}
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <Card>
@@ -226,7 +232,7 @@ export default function DashboardPage() {
 
           {canManageClients(user.role) && <PortfolioSection user={user} />}
 
-          {user.role !== "manager" && <ProfitabilitySection user={user} />}
+          {user.role !== "manager" && <ProfitabilitySection user={user} period={period} />}
 
           <Card>
             <CardHeader>

@@ -15,6 +15,15 @@ export function targetOf(targets: Targets, commercialId: string): number {
   return set !== undefined && set > 0 ? set : OBJECTIF_MENSUEL_COMMERCIAL;
 }
 
+/** `count` months ending at `period` (inclusive), oldest first: ("2026-11", 3) -> Sep, Oct, Nov. */
+export function periodsEndingAt(period: string, count: number): string[] {
+  const [year, month] = period.split("-").map(Number);
+  return Array.from({ length: count }, (_, i) => {
+    const date = new Date(year, month - 1 - (count - 1 - i), 1);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  });
+}
+
 export function daysInMonthOf(period: string): number {
   const [year, month] = period.split("-").map(Number);
   return new Date(year, month, 0).getDate();

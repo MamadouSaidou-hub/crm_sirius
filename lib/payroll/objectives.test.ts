@@ -3,6 +3,7 @@ import {
   daysInMonthOf,
   elapsedDays,
   paceOf,
+  periodsEndingAt,
   targetOf,
 } from "@/lib/payroll/objectives";
 
@@ -61,5 +62,20 @@ describe("paceOf", () => {
   it("is late once the month is over and the objective was missed", () => {
     expect(paceOf(450_000, 500_000, 30, 30)).toBe("late");
     expect(paceOf(450_000, 500_000, 31, 30)).toBe("late");
+  });
+});
+
+describe("periodsEndingAt", () => {
+  it("lists the months up to the given one, oldest first", () => {
+    expect(periodsEndingAt("2026-11", 3)).toEqual(["2026-09", "2026-10", "2026-11"]);
+  });
+
+  it("crosses the year boundary", () => {
+    expect(periodsEndingAt("2027-02", 4)).toEqual([
+      "2026-11",
+      "2026-12",
+      "2027-01",
+      "2027-02",
+    ]);
   });
 });
