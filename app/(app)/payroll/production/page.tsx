@@ -239,16 +239,17 @@ export default function ProductionReportPage() {
 
           <section className="mt-6">
             <h2 className="mb-2 text-sm font-bold uppercase">1. Production par commercial</h2>
-            <table className="w-full">
+            <table className="w-full text-xs">
               <thead>
                 <tr className="text-left">
                   <th className={TH}>#</th>
                   <th className={TH}>Commercial</th>
-                  <th className={`${TH} text-right`}>Vie</th>
-                  <th className={`${TH} text-right`}>IARD</th>
-                  <th className={`${TH} text-right`}>Total</th>
+                  <th className={`${TH} text-right`}>Vie (versements)</th>
+                  <th className={`${TH} text-right`}>IARD (primes TTC)</th>
+                  <th className={`${TH} text-right`}>Production</th>
                   <th className={`${TH} text-right`}>Objectif</th>
                   <th className={TH}>Atteinte</th>
+                  <th className={`${TH} text-right`}>Comm. cabinet</th>
                 </tr>
               </thead>
               <tbody>
@@ -269,6 +270,7 @@ export default function ProductionReportPage() {
                         <span className="w-10 text-right text-xs">{pct(r.achievement)}</span>
                       </div>
                     </td>
+                    <td className={`${TD} text-right`}>{fcfa(r.commissionCabinet)}</td>
                   </tr>
                 ))}
                 <tr className="bg-neutral-100 font-bold" style={KEEP_COLORS}>
@@ -279,12 +281,14 @@ export default function ProductionReportPage() {
                   <td className="px-2 py-2 text-right">{fcfa(report.totals.total)}</td>
                   <td className="px-2 py-2 text-right">{fcfa(report.totals.target)}</td>
                   <td className="px-2 py-2 text-xs">{pct(report.totals.achievement)}</td>
+                  <td className="px-2 py-2 text-right">{fcfa(report.totals.commissionCabinet)}</td>
                 </tr>
               </tbody>
             </table>
             <p className="mt-2 text-xs text-neutral-500">
               Montants en FCFA. Production = versements vie / retraite du mois + primes TTC des polices
-              IARD prenant effet dans le mois.
+              IARD prenant effet dans le mois. La commission du cabinet est celle perçue des
+              compagnies sur cette production : ce n&apos;est pas la rémunération des commerciaux.
             </p>
           </section>
 
