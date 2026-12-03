@@ -192,7 +192,7 @@ export default function ProductionReportPage() {
         <p className="text-sm text-muted-foreground">Aucune production enregistrée pour ce mois.</p>
       ) : (
         <div className="print-sheet mx-auto max-w-4xl overflow-x-auto rounded-md bg-white p-6 text-sm text-black sm:p-10">
-          <header className="flex items-start justify-between border-b-2 border-neutral-800 pb-4">
+          <header className="flex items-start justify-between border-b-4 border-sky-600 pb-4">
             <div>
               <p className="text-2xl font-bold tracking-wide">
                 SIRIUS <span className="text-sky-600">ASSURANCES</span>
@@ -206,90 +206,143 @@ export default function ProductionReportPage() {
             </div>
           </header>
 
-          <section className="grid grid-cols-2 gap-4 py-5 sm:grid-cols-4">
-            <div>
-              <p className="text-xs uppercase text-neutral-500">Production totale</p>
-              <p className="text-xl font-bold">{fcfa(report.totals.total)} F</p>
-              <p className="text-xs text-neutral-500">{signed(evolution)} vs mois précédent</p>
-            </div>
-            <div>
-              <p className="text-xs uppercase text-neutral-500">Objectif collectif</p>
-              <p className="text-xl font-bold">{pct(report.totals.achievement)}</p>
-              <p className="text-xs text-neutral-500">sur {fcfa(report.totals.target)} F</p>
-            </div>
-            <div>
-              <p className="text-xs uppercase text-neutral-500">Objectifs atteints</p>
-              <p className="text-xl font-bold">
-                {report.totals.reached} / {report.rows.length}
-              </p>
-              <p className="text-xs text-neutral-500">commerciaux</p>
-            </div>
-            <div>
-              <p className="text-xs uppercase text-neutral-500">Commission cabinet</p>
-              <p className="text-xl font-bold">{fcfa(report.totals.commissionCabinet)} F</p>
-              <p className="text-xs text-neutral-500">générée par la production</p>
-            </div>
+          <section className="grid grid-cols-2 gap-3 py-5 sm:grid-cols-3">
+            {[
+              {
+                label: "Production totale",
+                value: `${fcfa(report.totals.total)} F`,
+                note: `${signed(evolution)} par rapport au mois précédent`,
+              },
+              {
+                label: "Objectif collectif",
+                value: pct(report.totals.achievement),
+                note: `objectif de ${fcfa(report.totals.target)} F`,
+              },
+              {
+                label: "Objectifs atteints",
+                value: `${report.totals.reached} sur ${report.rows.length}`,
+                note: "commerciaux au-dessus de leur objectif",
+              },
+              {
+                label: "Commissions des commerciaux",
+                value: `${fcfa(report.totals.commissionCommercial)} F`,
+                note: `vie ${fcfa(report.totals.commissionVie)} F · IARD ${fcfa(report.totals.commissionIard)} F`,
+              },
+              {
+                label: "Commission du cabinet",
+                value: `${fcfa(report.totals.commissionCabinet)} F`,
+                note: "perçue des compagnies sur cette production",
+              },
+              {
+                label: "Affaires du mois",
+                value: `${report.totals.contracts + report.totals.policies}`,
+                note: `${report.totals.contracts} contrat(s) vie · ${report.totals.policies} police(s) IARD`,
+              },
+            ].map((card) => (
+              <div
+                key={card.label}
+                className="rounded-md border border-neutral-200 bg-neutral-50 p-3"
+                style={KEEP_COLORS}
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
+                  {card.label}
+                </p>
+                <p className="mt-0.5 text-xl font-bold tabular-nums">{card.value}</p>
+                <p className="text-[11px] text-neutral-500">{card.note}</p>
+              </div>
+            ))}
           </section>
 
-          <section className="avoid-break rounded-md border border-neutral-200 bg-neutral-50 p-3 text-xs" style={KEEP_COLORS}>
-            <p className="mb-1 font-semibold uppercase">Points clés</p>
+          <section className="avoid-break rounded-md border-l-4 border-sky-600 bg-sky-50 p-3 text-xs" style={KEEP_COLORS}>
+            <p className="mb-1 font-semibold uppercase">À retenir</p>
             <ul className="list-disc space-y-0.5 pl-4">
               {top && (
                 <li>
-                  Meilleure production : <strong>{top.name}</strong> avec {fcfa(top.total)} F
-                  ({pct(top.achievement)} de son objectif).
+                  Meilleure production : <strong>{top.name}</strong>, {fcfa(top.total)} F ({pct(top.achievement)} de son
+                  objectif).
                 </li>
               )}
               {topProduct && (
                 <li>
-                  Produit le plus vendu : <strong>{topProduct.label}</strong> —{" "}
-                  {fcfa(topProduct.production)} F ({pct(topProduct.share)} de la production).
+                  Produit le plus vendu : <strong>{topProduct.label}</strong>, {fcfa(topProduct.production)} F (
+                  {pct(topProduct.share)} de la production).
                 </li>
               )}
               <li>
-                Répartition : vie / retraite {fcfa(report.totals.vie)} F, IARD {fcfa(report.totals.iard)} F.
-              </li>
-              <li>
-                {report.totals.contracts} contrat(s) vie encaissé(s) et {report.totals.policies} police(s)
-                IARD émise(s).
+                La production se répartit entre la vie / retraite ({fcfa(report.totals.vie)} F) et l&apos;IARD (
+                {fcfa(report.totals.iard)} F).
               </li>
             </ul>
           </section>
 
-          <section className="mt-6">
-            <h2 className="mb-2 text-sm font-bold uppercase">1. Production par commercial</h2>
-            <table className="w-full text-xs">
+          <section className="avoid-break mt-4 grid gap-2 text-[11px] text-neutral-600 sm:grid-cols-3">
+            <p>
+              <strong className="text-neutral-800">Production</strong> : versements vie / retraite du mois +
+              primes TTC des polices IARD qui prennent effet dans le mois.
+            </p>
+            <p>
+              <strong className="text-neutral-800">Commission du commercial</strong> : la part de la commission du
+              cabinet qui lui revient sur cette production. La base fixe n&apos;est pas incluse.
+            </p>
+            <p>
+              <strong className="text-neutral-800">Commission du cabinet</strong> : ce que les compagnies versent
+              au cabinet sur cette production.
+            </p>
+          </section>
+
+          <section className="mt-8">
+            <h2 className="mb-2 border-b border-neutral-300 pb-1 text-sm font-bold uppercase">
+              1. Synthèse par commercial
+            </h2>
+            <table className="w-full text-xs tabular-nums">
               <thead>
+                <tr className="text-center text-[10px] uppercase tracking-wide text-neutral-500">
+                  <th colSpan={2} />
+                  <th colSpan={4} className="border-b border-neutral-300 pb-1">
+                    Production
+                  </th>
+                  <th colSpan={3} className="border-b border-neutral-300 pb-1">
+                    Commissions du commercial
+                  </th>
+                </tr>
                 <tr className="text-left">
                   <th className={TH}>#</th>
                   <th className={TH}>Commercial</th>
-                  <th className={`${TH} text-right`}>Vie (versements)</th>
-                  <th className={`${TH} text-right`}>IARD (primes TTC)</th>
-                  <th className={`${TH} text-right`}>Production</th>
-                  <th className={`${TH} text-right`}>Objectif</th>
-                  <th className={TH}>Atteinte</th>
-                  <th className={`${TH} text-right`}>Comm. cabinet</th>
+                  <th className={`${TH} text-right`}>Vie</th>
+                  <th className={`${TH} text-right`}>IARD</th>
+                  <th className={`${TH} text-right`}>Total</th>
+                  <th className={TH}>Objectif atteint</th>
+                  <th className={`${TH} text-right`}>Vie</th>
+                  <th className={`${TH} text-right`}>IARD</th>
+                  <th className={`${TH} text-right`}>Total</th>
                 </tr>
               </thead>
               <tbody>
                 {report.rows.map((r, index) => (
-                  <tr key={r.commercialId}>
+                  <tr key={r.commercialId} className={index % 2 === 1 ? "bg-neutral-50" : undefined} style={KEEP_COLORS}>
                     <td className={`${TD} text-neutral-500`}>{index + 1}</td>
                     <td className={`${TD} font-medium`}>{r.name}</td>
                     <td className={`${TD} text-right`}>{fcfa(r.vie)}</td>
                     <td className={`${TD} text-right`}>{fcfa(r.iard)}</td>
                     <td className={`${TD} text-right font-semibold`}>{fcfa(r.total)}</td>
-                    <td className={`${TD} text-right`}>{fcfa(r.target)}</td>
-                    <td className={`${TD} w-32`}>
-                      <div className="flex items-center gap-2">
+                    <td className={`${TD} w-28`}>
+                      <div className="flex items-center gap-1.5">
                         <Bar
                           ratio={r.achievement}
-                          className={r.achievement >= 1 ? "bg-emerald-600" : "bg-sky-600"}
+                          className={
+                            r.achievement >= 1
+                              ? "bg-emerald-600"
+                              : r.achievement >= 0.5
+                                ? "bg-amber-500"
+                                : "bg-rose-500"
+                          }
                         />
-                        <span className="w-10 text-right text-xs">{pct(r.achievement)}</span>
+                        <span className="w-9 text-right">{pct(r.achievement)}</span>
                       </div>
                     </td>
-                    <td className={`${TD} text-right`}>{fcfa(r.commissionCabinet)}</td>
+                    <td className={`${TD} text-right`}>{fcfa(r.commissionVie)}</td>
+                    <td className={`${TD} text-right`}>{fcfa(r.commissionIard)}</td>
+                    <td className={`${TD} text-right font-semibold`}>{fcfa(r.commissionCommercial)}</td>
                   </tr>
                 ))}
                 <tr className="bg-neutral-100 font-bold" style={KEEP_COLORS}>
@@ -298,28 +351,30 @@ export default function ProductionReportPage() {
                   <td className="px-2 py-2 text-right">{fcfa(report.totals.vie)}</td>
                   <td className="px-2 py-2 text-right">{fcfa(report.totals.iard)}</td>
                   <td className="px-2 py-2 text-right">{fcfa(report.totals.total)}</td>
-                  <td className="px-2 py-2 text-right">{fcfa(report.totals.target)}</td>
-                  <td className="px-2 py-2 text-xs">{pct(report.totals.achievement)}</td>
-                  <td className="px-2 py-2 text-right">{fcfa(report.totals.commissionCabinet)}</td>
+                  <td className="px-2 py-2">{pct(report.totals.achievement)}</td>
+                  <td className="px-2 py-2 text-right">{fcfa(report.totals.commissionVie)}</td>
+                  <td className="px-2 py-2 text-right">{fcfa(report.totals.commissionIard)}</td>
+                  <td className="px-2 py-2 text-right">{fcfa(report.totals.commissionCommercial)}</td>
                 </tr>
               </tbody>
             </table>
-            <p className="mt-2 text-xs text-neutral-500">
-              Montants en FCFA. Production = versements vie / retraite du mois + primes TTC des polices
-              IARD prenant effet dans le mois. La commission du cabinet est celle perçue des
-              compagnies sur cette production : ce n&apos;est pas la rémunération des commerciaux.
+            <p className="mt-2 text-[11px] text-neutral-500">
+              Montants en FCFA. Barre d&apos;objectif : verte à partir de 100 %, orange entre 50 et 99 %, rouge en
+              dessous de 50 %.
             </p>
           </section>
 
           <section className="avoid-break mt-8">
-            <h2 className="mb-2 text-sm font-bold uppercase">2. Production par produit</h2>
-            <table className="w-full">
+            <h2 className="mb-2 border-b border-neutral-300 pb-1 text-sm font-bold uppercase">
+              2. Production par produit
+            </h2>
+            <table className="w-full text-xs tabular-nums">
               <thead>
                 <tr className="text-left">
                   <th className={TH}>Produit</th>
                   <th className={`${TH} text-right`}>Production</th>
                   <th className={`${TH} text-right`}>Nombre</th>
-                  <th className={TH}>Part</th>
+                  <th className={TH}>Part de la production</th>
                 </tr>
               </thead>
               <tbody>
@@ -328,10 +383,10 @@ export default function ProductionReportPage() {
                     <td className={`${TD} font-medium`}>{p.label}</td>
                     <td className={`${TD} text-right`}>{fcfa(p.production)}</td>
                     <td className={`${TD} text-right`}>{p.count}</td>
-                    <td className={`${TD} w-40`}>
+                    <td className={`${TD} w-44`}>
                       <div className="flex items-center gap-2">
                         <Bar ratio={p.share} className="bg-sky-600" />
-                        <span className="w-10 text-right text-xs">{pct(p.share)}</span>
+                        <span className="w-9 text-right">{pct(p.share)}</span>
                       </div>
                     </td>
                   </tr>
@@ -341,11 +396,13 @@ export default function ProductionReportPage() {
           </section>
 
           <section className="avoid-break mt-8">
-            <h2 className="mb-2 text-sm font-bold uppercase">3. Évolution sur 6 mois</h2>
+            <h2 className="mb-2 border-b border-neutral-300 pb-1 text-sm font-bold uppercase">
+              3. Évolution de la production sur 6 mois
+            </h2>
             <div className="flex h-36 items-end gap-3 border-b border-neutral-300 px-2">
               {history.map((h) => (
                 <div key={h.period} className="flex flex-1 flex-col items-center justify-end gap-1">
-                  <span className="text-[10px] text-neutral-600">{fcfa(h.production)}</span>
+                  <span className="text-[10px] tabular-nums text-neutral-600">{fcfa(h.production)}</span>
                   <div
                     className={`w-full rounded-t-sm ${h.period === period ? "bg-sky-600" : "bg-neutral-300"}`}
                     style={{ height: `${(h.production / maxTrend) * 100}px`, ...KEEP_COLORS }}
@@ -363,9 +420,11 @@ export default function ProductionReportPage() {
           </section>
 
           <section className="page-break mt-10">
-            <h2 className="mb-1 text-sm font-bold uppercase">4. Détail par commercial</h2>
+            <h2 className="mb-1 border-b border-neutral-300 pb-1 text-sm font-bold uppercase">
+              4. Détail par commercial
+            </h2>
             <p className="mb-2 text-xs text-neutral-500">
-              Chaque ligne ci-dessous compose la production du tableau 1. Montants en FCFA ; la
+              Chaque ligne ci-dessous compose les chiffres de la synthèse (section 1). Montants en FCFA ; la
               prime TTC des polices IARD (nette + FGA + taxes + accessoires) est ce qui compte
               pour l&apos;objectif.
             </p>
@@ -374,12 +433,12 @@ export default function ProductionReportPage() {
                 <p className="mb-1 flex justify-between border-b border-neutral-800 pb-1 font-semibold">
                   <span>{r.name}</span>
                   <span>
-                    {fcfa(r.total)} F — vie {fcfa(r.vie)} + IARD {fcfa(r.iard)}
+                    {fcfa(r.total)} F de production — commissions {fcfa(r.commissionCommercial)} F
                   </span>
                 </p>
 
                 {r.policyRows.length > 0 && (
-                  <table className="mb-2 w-full text-[11px]">
+                  <table className="mb-2 w-full text-[11px] tabular-nums">
                     <thead>
                       <tr className="text-left text-neutral-500">
                         <th className="px-1.5 py-1">IARD — effet</th>
@@ -391,6 +450,7 @@ export default function ProductionReportPage() {
                         <th className="px-1.5 py-1 text-right">Access.</th>
                         <th className="px-1.5 py-1 text-right">TTC</th>
                         <th className="px-1.5 py-1 text-right">Comm. cabinet</th>
+                        <th className="px-1.5 py-1 text-right">Comm. commercial</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -407,6 +467,7 @@ export default function ProductionReportPage() {
                           <td className={`${TD} text-right`}>{fcfa(p.accessoires)}</td>
                           <td className={`${TD} text-right font-semibold`}>{fcfa(p.production)}</td>
                           <td className={`${TD} text-right`}>{fcfa(p.commissionCabinet)}</td>
+                          <td className={`${TD} text-right font-semibold`}>{fcfa(p.commissionCommercial)}</td>
                         </tr>
                       ))}
                       <tr className="font-semibold">
@@ -417,13 +478,14 @@ export default function ProductionReportPage() {
                         <td className="px-1.5 py-1 text-right">
                           {fcfa(r.policyRows.reduce((s, p) => s + p.commissionCabinet, 0))}
                         </td>
+                        <td className="px-1.5 py-1 text-right">{fcfa(r.commissionIard)}</td>
                       </tr>
                     </tbody>
                   </table>
                 )}
 
                 {r.contractRows.length > 0 && (
-                  <table className="mb-2 w-full text-[11px]">
+                  <table className="mb-2 w-full text-[11px] tabular-nums">
                     <thead>
                       <tr className="text-left text-neutral-500">
                         <th className="px-1.5 py-1">Vie / retraite — client</th>
@@ -432,6 +494,7 @@ export default function ProductionReportPage() {
                         <th className="px-1.5 py-1 text-right">Mois n°</th>
                         <th className="px-1.5 py-1 text-right">Versements du mois</th>
                         <th className="px-1.5 py-1 text-right">Comm. cabinet</th>
+                        <th className="px-1.5 py-1 text-right">Comm. commercial</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -447,6 +510,7 @@ export default function ProductionReportPage() {
                           <td className={`${TD} text-right`}>{c.age}</td>
                           <td className={`${TD} text-right font-semibold`}>{fcfa(c.production)}</td>
                           <td className={`${TD} text-right`}>{fcfa(c.commissionCabinet)}</td>
+                          <td className={`${TD} text-right font-semibold`}>{fcfa(c.commissionCommercial)}</td>
                         </tr>
                       ))}
                       <tr className="font-semibold">
@@ -457,6 +521,7 @@ export default function ProductionReportPage() {
                         <td className="px-1.5 py-1 text-right">
                           {fcfa(r.contractRows.reduce((s, c) => s + c.commissionCabinet, 0))}
                         </td>
+                        <td className="px-1.5 py-1 text-right">{fcfa(r.commissionVie)}</td>
                       </tr>
                     </tbody>
                   </table>

@@ -140,6 +140,16 @@ describe("buildProductionReport", () => {
     expect(report.totals.commissionCabinet).toBe(38_000 + 90_000);
   });
 
+  it("reports what each commercial earns, life and IARD apart", () => {
+    const awa = report.rows.find((r) => r.commercialId === "u-1");
+    expect(awa?.commissionVie).toBe(4_000);
+    expect(awa?.commissionIard).toBe(3_600);
+    expect(awa?.commissionCommercial).toBe(7_600);
+    expect(report.totals.commissionVie).toBe(6_000);
+    expect(report.totals.commissionIard).toBe(3_600);
+    expect(report.totals.commissionCommercial).toBe(9_600);
+  });
+
   it("groups the production by product", () => {
     expect(report.products.map((p) => [p.label, p.production, p.count])).toEqual([
       ["Retraite simple", 600_000, 1],
@@ -171,6 +181,7 @@ describe("buildProductionReport", () => {
         accessoires: 2_000,
         production: 100_000,
         commissionCabinet: 18_000,
+        commissionCommercial: 3_600,
       },
     ]);
     // The out-of-scope contract (c-3) has no payment counted.
@@ -209,10 +220,10 @@ describe("buildProductionCsv", () => {
     });
     const rows = buildProductionCsv("2026-11", report).split("\r\n");
     expect(rows[0]).toBe("Production des commerciaux — 2026-11");
-    expect(rows).toContain("Awa Diop;600000;0;600000;500000;120 %;10000;1;0");
-    expect(rows).toContain("TOTAL;600000;0;600000;500000;120 %;10000;1;0");
+    expect(rows).toContain("Awa Diop;600000;0;600000;500000;120 %;10000;2000;0;2000;1;0");
+    expect(rows).toContain("TOTAL;600000;0;600000;500000;120 %;10000;2000;0;2000;1;0");
     expect(rows).toContain("Retraite simple;600000;1;100 %");
     expect(rows).toContain("DÉTAIL VIE / RETRAITE");
-    expect(rows).toContain("Awa Diop;Client Trois;Retraite simple;2026-11-15;1;600000;10000");
+    expect(rows).toContain("Awa Diop;Client Trois;Retraite simple;2026-11-15;1;600000;10000;2000");
   });
 });
