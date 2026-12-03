@@ -457,6 +457,18 @@ export async function fetchProfitability(
   };
 }
 
+/** Team production (life + IARD) for each of `periods`, oldest first. */
+export async function fetchProductionHistory(
+  current: User,
+  periods: string[],
+): Promise<Array<{ period: string; production: number }>> {
+  const raw = await fetchPayrollRaw(current);
+  return periods.map((period) => ({
+    period,
+    production: computePayrollLines(raw, period).reduce((s, l) => s + l.production, 0),
+  }));
+}
+
 /* --- Writes ---------------------------------------------------------- */
 
 /** Creates a contract and its month-1 payments atomically (SQL function). */

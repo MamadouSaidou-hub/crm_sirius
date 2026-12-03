@@ -194,6 +194,14 @@ export default function PayrollPage() {
                 </Link>
               </Button>
             )}
+            {canWrite && user.role !== "commercial" && snapshot && lines.length > 0 && (
+              <Button asChild size="sm" variant="outline">
+                <Link href="/payroll/production">
+                  <FileText className="h-4 w-4" />
+                  Rapport de production
+                </Link>
+              </Button>
+            )}
             {canWrite && snapshot && (
               <NewMenu
                 snapshot={snapshot}
