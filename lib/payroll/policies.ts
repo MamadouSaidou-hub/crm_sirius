@@ -73,6 +73,20 @@ export function primeNetteFromTtc(
   return Math.max(0, primeTtc - fga - taxes - accessoires);
 }
 
+/**
+ * Difference between the prime TTC and the sum of its components (nette, FGA,
+ * taxes, accessories). 0 = consistent, or no TTC recorded to compare with.
+ * Positive = the components fall short of the TTC.
+ */
+export function ttcGap(
+  policy: Pick<PolicyInput, "primeNette" | "fga" | "taxes" | "accessoires" | "primeTtc">,
+): number {
+  if (policy.primeTtc <= 0) return 0;
+  const components = policy.primeNette + policy.fga + policy.taxes + policy.accessoires;
+  const gap = Math.round((policy.primeTtc - components) * 100) / 100;
+  return gap === 0 ? 0 : gap;
+}
+
 /** The amount the agreement's rate applies to. */
 export function assietteDe(policy: PolicyInput, base: CommissionBase): number {
   switch (base) {

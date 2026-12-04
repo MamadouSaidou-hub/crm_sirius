@@ -5,7 +5,7 @@ import { Search, X } from "lucide-react";
 import type { Insurer, User } from "@/lib/types";
 import { fetchInsurers } from "@/lib/data/insurers";
 import type { PayrollPolicy, PayrollProduct } from "@/lib/data/payroll";
-import type { PolicyEvaluated } from "@/lib/payroll/policies";
+import { ttcGap, type PolicyEvaluated } from "@/lib/payroll/policies";
 import {
   ALL,
   NO_FILTERS,
@@ -48,6 +48,21 @@ function rateLabel(result: PolicyEvaluated): string {
   return result.partAccessoires > 0
     ? `${formatRate(result.tauxCabinet)} + ${formatRate(result.partAccessoires)} acc.`
     : formatRate(result.tauxCabinet);
+}
+
+/** Flags a policy whose amounts do not add up to its TTC. */
+function GapBadge({ policy }: { policy: PayrollPolicy }) {
+  const gap = ttcGap(policy);
+  if (gap === 0) return null;
+  return (
+    <div
+      className="text-xs font-normal text-sirius-warning"
+      title="Prime nette + FGA + taxes + accessoires ne font pas le TTC enregistré"
+    >
+      Écart TTC : {gap > 0 ? "+" : "−"}
+      {formatNumber(Math.abs(gap))}
+    </div>
+  );
 }
 
 /** IARD policies of the month with the commission each one brings. */
@@ -221,6 +236,7 @@ export function PoliciesTable({
                       </TableCell>
                       <TableCell className="text-right">
                         {formatNumber(policy.primeNette)}
+                        <GapBadge policy={policy} />
                       </TableCell>
                       <TableCell className="text-right">
                         {result ? formatNumber(result.commissionCabinet) : "—"}
@@ -285,7 +301,10 @@ export function PoliciesTable({
                     <dl className="grid grid-cols-3 gap-2 text-sm">
                       <div>
                         <dt className="text-xs text-muted-foreground">Prime nette</dt>
-                        <dd>{formatNumber(policy.primeNette)}</dd>
+                        <dd>
+                          {formatNumber(policy.primeNette)}
+                          <GapBadge policy={policy} />
+                        </dd>
                       </div>
                       <div>
                         <dt className="text-xs text-muted-foreground">Cabinet</dt>

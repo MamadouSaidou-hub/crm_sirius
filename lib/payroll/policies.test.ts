@@ -3,6 +3,7 @@ import {
   assietteDe,
   evaluatePolicy,
   primeNetteFromTtc,
+  ttcGap,
   type PolicyInput,
 } from "@/lib/payroll/policies";
 import {
@@ -79,6 +80,26 @@ describe("prime nette", () => {
 
   it("never goes negative", () => {
     expect(primeNetteFromTtc(1_000, 500, 400, 300)).toBe(0);
+  });
+});
+
+describe("ttcGap", () => {
+  const consistent = { primeNette: 53_726, fga: 542, taxes: 7_899, accessoires: 3_000, primeTtc: 65_167 };
+
+  it("is 0 when the components add up to the TTC", () => {
+    expect(ttcGap(consistent)).toBe(0);
+  });
+
+  it("is positive when the components fall short of the TTC", () => {
+    expect(ttcGap({ ...consistent, primeNette: 53_424 })).toBe(302);
+  });
+
+  it("is negative when the components exceed the TTC", () => {
+    expect(ttcGap({ ...consistent, primeNette: 53_800 })).toBe(-74);
+  });
+
+  it("is 0 without a TTC to compare with", () => {
+    expect(ttcGap({ ...consistent, primeTtc: 0 })).toBe(0);
   });
 });
 

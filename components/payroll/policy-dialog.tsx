@@ -10,6 +10,7 @@ import { createPayrollPolicy, type PayrollProduct } from "@/lib/data/payroll";
 import {
   evaluatePolicy,
   primeNetteFromTtc,
+  ttcGap,
   type PolicyEvaluated,
 } from "@/lib/payroll/policies";
 import type {
@@ -128,6 +129,15 @@ export function PolicyDialog({
   const netText = netOverride ?? (primeTtc.trim() === "" ? "" : String(suggestedNet));
 
   const product = products.find((p) => p.id === productId);
+
+  // Warns when a typed nette no longer adds up with the other amounts to the TTC.
+  const gap = ttcGap({
+    primeNette: num(netText),
+    fga: num(fga),
+    taxes: num(taxes),
+    accessoires: num(accessories),
+    primeTtc: num(primeTtc),
+  });
 
   // Live preview with the rates in force at the effective date.
   const preview = useMemo((): PolicyEvaluated | string | null => {
@@ -404,6 +414,13 @@ export function PolicyDialog({
               Calculée : TTC − FGA − taxes − accessoires. Vous pouvez la
               corriger si elle diffère de la police.
             </p>
+            {gap !== 0 && (
+              <p className="text-xs text-sirius-warning" role="alert">
+                Incohérence : nette + FGA + taxes + accessoires ne font pas le TTC (
+                {gap > 0 ? "manque" : "excédent de"} {formatFCFA(Math.abs(gap))}). Vérifiez les
+                montants avant d&apos;enregistrer.
+              </p>
+            )}
           </div>
 
           {preview !== null && (
