@@ -74,9 +74,16 @@ export function primeNetteFromTtc(
 }
 
 /**
+ * Small gaps are treated as rounding noise from the source file: they do not
+ * change the commission (the rate applies to the nette) and would clutter the
+ * UI. Only a gap above the tolerance is considered worth reporting.
+ */
+export const TTC_GAP_TOLERANCE = 50;
+
+/**
  * Difference between the prime TTC and the sum of its components (nette, FGA,
- * taxes, accessories). 0 = consistent, or no TTC recorded to compare with.
- * Positive = the components fall short of the TTC.
+ * taxes, accessories). 0 = consistent, within `TTC_GAP_TOLERANCE`, or no TTC
+ * recorded to compare with. Positive = the components fall short of the TTC.
  */
 export function ttcGap(
   policy: Pick<PolicyInput, "primeNette" | "fga" | "taxes" | "accessoires" | "primeTtc">,
@@ -84,7 +91,8 @@ export function ttcGap(
   if (policy.primeTtc <= 0) return 0;
   const components = policy.primeNette + policy.fga + policy.taxes + policy.accessoires;
   const gap = Math.round((policy.primeTtc - components) * 100) / 100;
-  return gap === 0 ? 0 : gap;
+  if (Math.abs(gap) <= TTC_GAP_TOLERANCE) return 0;
+  return gap;
 }
 
 /** The amount the agreement's rate applies to. */

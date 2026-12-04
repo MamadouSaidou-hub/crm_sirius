@@ -95,7 +95,14 @@ describe("ttcGap", () => {
   });
 
   it("is negative when the components exceed the TTC", () => {
-    expect(ttcGap({ ...consistent, primeNette: 53_800 })).toBe(-74);
+    expect(ttcGap({ ...consistent, primeNette: 53_900 })).toBe(-174);
+  });
+
+  it("stays silent on small rounding noise from the source file", () => {
+    // Amady Diop: file totals to 8 899 vs TTC 8 920 = 21 F gap.
+    expect(
+      ttcGap({ primeNette: 5_422, fga: 436, taxes: 1_041, accessoires: 2_000, primeTtc: 8_920 }),
+    ).toBe(0);
   });
 
   it("is 0 without a TTC to compare with", () => {
