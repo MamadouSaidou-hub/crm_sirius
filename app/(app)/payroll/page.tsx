@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Banknote, Download, FileText, Landmark, Lock, Scale, Target, TriangleAlert, Users } from "lucide-react";
+import { Banknote, Download, FileText, HandCoins, Landmark, Lock, Scale, Target, TriangleAlert, Users } from "lucide-react";
 import { toast } from "sonner";
 import { buildPayrollCsv } from "@/lib/payroll/export";
 import { downloadTextFile } from "@/lib/download";
@@ -199,6 +199,14 @@ export default function PayrollPage() {
                 <Link href="/payroll/production">
                   <FileText className="h-4 w-4" />
                   Rapport de production
+                </Link>
+              </Button>
+            )}
+            {canWrite && user.role !== "commercial" && snapshot && lines.length > 0 && (
+              <Button asChild size="sm" variant="outline">
+                <Link href="/payroll/insurers">
+                  <HandCoins className="h-4 w-4" />
+                  Contrôle des commissions
                 </Link>
               </Button>
             )}
