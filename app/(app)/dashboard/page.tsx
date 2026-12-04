@@ -41,6 +41,7 @@ import { PortfolioSection } from "@/components/dashboard/portfolio-section";
 import { TeamSection } from "@/components/dashboard/team-section";
 import { canManageClients, canSetObjectives } from "@/lib/permissions";
 import { UpcomingTasks } from "@/components/dashboard/upcoming-tasks";
+import { MyRenewals } from "@/components/dashboard/my-renewals";
 import {
   Card,
   CardContent,
@@ -146,102 +147,123 @@ export default function DashboardPage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label={isCommercial ? "Mes prospects" : "Total prospects"}
-          value={String(data.total)}
-          icon={UsersIcon}
-          tone="teal"
-        />
-        <StatCard
-          label="Taux de conversion"
-          value={`${data.conversion} %`}
-          icon={TrendingUp}
-          hint="Lead → Gagné"
-          tone="success"
-        />
-        <StatCard
-          label="CA estimé pipeline"
-          value={formatFCFACompact(data.pipelineValue)}
-          icon={Banknote}
-          tone="gold"
-        />
-        <StatCard
-          label={isCommercial ? "Mes tâches du jour" : "Tâches en retard"}
-          value={String(isCommercial ? data.todayTasks : data.overdueTasks)}
-          icon={AlertTriangle}
-          tone={
-            isCommercial
-              ? "teal"
-              : data.overdueTasks > 0
-                ? "danger"
-                : "success"
-          }
-        />
-      </div>
+      {/* Prospect-based KPIs: hidden when the pipeline is empty so the dashboard
+          stays clean for cabinets that only use the portfolio side. */}
+      {(data.total > 0 || (!isCommercial && data.overdueTasks > 0) ||
+        (isCommercial && data.todayTasks > 0)) && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            label={isCommercial ? "Mes prospects" : "Total prospects"}
+            value={String(data.total)}
+            icon={UsersIcon}
+            tone="teal"
+          />
+          <StatCard
+            label="Taux de conversion"
+            value={`${data.conversion} %`}
+            icon={TrendingUp}
+            hint="Lead → Gagné"
+            tone="success"
+          />
+          <StatCard
+            label="CA estimé pipeline"
+            value={formatFCFACompact(data.pipelineValue)}
+            icon={Banknote}
+            tone="gold"
+          />
+          <StatCard
+            label={isCommercial ? "Mes tâches du jour" : "Tâches en retard"}
+            value={String(isCommercial ? data.todayTasks : data.overdueTasks)}
+            icon={AlertTriangle}
+            tone={
+              isCommercial
+                ? "teal"
+                : data.overdueTasks > 0
+                  ? "danger"
+                  : "success"
+            }
+          />
+        </div>
+      )}
 
       {isCommercial ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Mon funnel</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <FunnelChart data={data.funnel} />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Mes prochaines tâches</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <UpcomingTasks tasks={data.upcoming} />
-            </CardContent>
-          </Card>
-        </div>
+        <>
+          <MyRenewals commercialId={user.id} />
+          <div
+            className={
+              data.total > 0
+                ? "grid grid-cols-1 gap-6 lg:grid-cols-2"
+                : "grid grid-cols-1 gap-6"
+            }
+          >
+            {data.total > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Mon funnel</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <FunnelChart data={data.funnel} />
+                </CardContent>
+              </Card>
+            )}
+            <Card>
+              <CardHeader>
+                <CardTitle>Mes prochaines tâches</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <UpcomingTasks tasks={data.upcoming} />
+              </CardContent>
+            </Card>
+          </div>
+        </>
       ) : (
         <>
           {canSetObjectives(user.role) && <TeamSection user={user} period={period} />}
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <Card>
-              <CardHeader>
-                <CardTitle>Funnel de conversion</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <FunnelChart data={data.funnel} />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>CA estimé (6 mois)</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <RevenueChart data={data.revenue} />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Top 5 commerciaux</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <TopCommercialsChart data={data.topCommercials} />
-              </CardContent>
-            </Card>
-          </div>
+          {/* Prospect-based charts: hidden until there is a pipeline to chart. */}
+          {data.total > 0 && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Funnel de conversion</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <FunnelChart data={data.funnel} />
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>CA estimé (6 mois)</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <RevenueChart data={data.revenue} />
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Top 5 commerciaux</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <TopCommercialsChart data={data.topCommercials} />
+                </CardContent>
+              </Card>
+            </div>
+          )}
 
           {canManageClients(user.role) && <PortfolioSection user={user} />}
 
           {user.role !== "manager" && <ProfitabilitySection user={user} period={period} />}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Dernières activités</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <RecentActivities items={interactions} />
-            </CardContent>
-          </Card>
+          {interactions.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Dernières activités</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <RecentActivities items={interactions} />
+              </CardContent>
+            </Card>
+          )}
         </>
       )}
     </div>
