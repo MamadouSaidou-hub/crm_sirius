@@ -395,6 +395,18 @@ export async function fetchPayrollSnapshot(
     // The objectives table may not be readable yet: fall back to the default.
     fetchObjectives(period).catch(() => []),
   ]);
+  return buildPayrollSnapshot(raw, period, objectives);
+}
+
+/**
+ * Builds the month's snapshot from already-loaded rows: pure, cheap and
+ * reusable for a period switch that reuses the cached `raw`.
+ */
+export function buildPayrollSnapshot(
+  raw: PayrollRaw,
+  period: string,
+  objectives: Array<{ userId: string; targetAmount: number }>,
+): PayrollSnapshot {
   const targets: Targets = Object.fromEntries(
     objectives.map((o) => [o.userId, o.targetAmount]),
   );
@@ -418,6 +430,9 @@ export async function fetchPayrollSnapshot(
     ),
   };
 }
+
+/** Objectives shape returned by `fetchObjectives`, re-exported for callers. */
+export type ObjectiveRow = { userId: string; targetAmount: number };
 
 export interface ProfitabilitySnapshot {
   /** One point per period, oldest first. */

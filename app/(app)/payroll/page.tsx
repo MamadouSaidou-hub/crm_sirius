@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { buildPayrollCsv } from "@/lib/payroll/export";
 import { downloadTextFile } from "@/lib/download";
 import { useMockUser } from "@/lib/mock-auth";
-import type { User } from "@/lib/types";
 import { isAdminLevel } from "@/lib/permissions";
 import {
   fetchClosedPeriods,
@@ -18,11 +17,14 @@ import { driftOf, isClosable, monthName } from "@/lib/payroll/closing";
 import { MissingAgreementError, MissingPlanError } from "@/lib/payroll/rates";
 import { CURRENT_PERIOD } from "@/lib/data/performance";
 import {
+  buildPayrollSnapshot,
   deletePayrollContract,
   deletePayrollPolicy,
-  fetchPayrollSnapshot,
+  fetchPayrollRaw,
+  type PayrollRaw,
   type PayrollSnapshot,
 } from "@/lib/data/payroll";
+import { fetchObjectives } from "@/lib/data/performance";
 import { OBJECTIF_MENSUEL_COMMERCIAL } from "@/lib/payroll/config";
 import { targetOf } from "@/lib/payroll/objectives";
 import { formatFCFA, formatFCFACompact } from "@/lib/utils";
@@ -54,24 +56,12 @@ interface ClosingState {
   detail: PayrollClosing | null;
 }
 
-/** The month's payroll and its closing status, loaded together. */
-async function loadMonth(user: User, period: string) {
-  const [snapshot, closedPeriods, detail] = await Promise.all([
-    fetchPayrollSnapshot(user, period),
-    // Degrade gracefully while the closing migration is not applied.
-    fetchClosedPeriods().catch(() => [] as string[]),
-    fetchClosing(period).catch(() => null),
-  ]);
-  const closing: ClosingState = {
-    closed: closedPeriods.includes(period),
-    detail,
-  };
-  return { snapshot, closing };
-}
-
 export default function PayrollPage() {
   const { user } = useMockUser();
   const [period, setPeriod] = useState(CURRENT_PERIOD);
+  // Cache the heavy row fetch across period switches: only the period-local
+  // objectives + closing are refetched when the selector changes.
+  const [raw, setRaw] = useState<PayrollRaw | null>(null);
   const [snapshot, setSnapshot] = useState<PayrollSnapshot | null>(null);
   const [closing, setClosing] = useState<ClosingState>({ closed: false, detail: null });
   const [loading, setLoading] = useState(true);
@@ -79,11 +69,18 @@ export default function PayrollPage() {
 
   const canWrite = user.role !== "commercial";
 
+  /** Rebuilds `raw`, the snapshot and the closing from scratch. */
   const load = useCallback(async () => {
     try {
-      const data = await loadMonth(user, period);
-      setSnapshot(data.snapshot);
-      setClosing(data.closing);
+      const freshRaw = await fetchPayrollRaw(user);
+      const [objectives, closedPeriods, detail] = await Promise.all([
+        fetchObjectives(period).catch(() => []),
+        fetchClosedPeriods().catch(() => [] as string[]),
+        fetchClosing(period).catch(() => null),
+      ]);
+      setRaw(freshRaw);
+      setSnapshot(buildPayrollSnapshot(freshRaw, period, objectives));
+      setClosing({ closed: closedPeriods.includes(period), detail });
       setLoadError(null);
     } catch (error) {
       setLoadError(describeLoadError(error));
@@ -92,13 +89,35 @@ export default function PayrollPage() {
     }
   }, [user, period]);
 
+  // First load, and when the signed-in user changes: fetch everything.
   useEffect(() => {
     let active = true;
-    loadMonth(user, period)
-      .then((data) => {
+    fetchPayrollRaw(user)
+      .then((freshRaw) => {
+        if (active) setRaw(freshRaw);
+      })
+      .catch((error: unknown) => {
+        if (active) setLoadError(describeLoadError(error));
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  // Whenever the period changes or `raw` is first available: reuse it and
+  // only fetch what actually depends on the month.
+  useEffect(() => {
+    if (!raw) return;
+    let active = true;
+    Promise.all([
+      fetchObjectives(period).catch(() => []),
+      fetchClosedPeriods().catch(() => [] as string[]),
+      fetchClosing(period).catch(() => null),
+    ])
+      .then(([objectives, closedPeriods, detail]) => {
         if (!active) return;
-        setSnapshot(data.snapshot);
-        setClosing(data.closing);
+        setSnapshot(buildPayrollSnapshot(raw, period, objectives));
+        setClosing({ closed: closedPeriods.includes(period), detail });
         setLoadError(null);
       })
       .catch((error: unknown) => {
@@ -110,7 +129,7 @@ export default function PayrollPage() {
     return () => {
       active = false;
     };
-  }, [user, period]);
+  }, [raw, period]);
 
   const lines = snapshot?.lines ?? [];
   const monthPolicies = (snapshot?.policies ?? []).filter(
