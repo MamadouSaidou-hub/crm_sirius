@@ -30,6 +30,13 @@ export interface ProfitabilityInput {
   polices?: PolicyEvaluated[];
   /** Resolves the plan and cabinet rates in force for a period. */
   ratesFor: (periode: string) => PeriodRates;
+  /**
+   * Managers' total monthly salary, in scope of the current view (FCFA). Not
+   * computed by the remuneration engine — commercials are paid per contract,
+   * managers draw a fixed salary — but it is still a cabinet expense every
+   * month, so it belongs in `depensesPaie`.
+   */
+  salairesManagers?: number;
 }
 
 export interface ProfitabilityPoint {
@@ -47,7 +54,9 @@ export interface ProfitabilityPoint {
   baseFixe: number;
   primePerformance: number;
   commissionAcquisition: number;
-  /** Total spent on commercials' remuneration. */
+  /** Managers' fixed salary, in scope of the current view. */
+  salairesManagers: number;
+  /** Total spent on the team: commercials' remuneration + managers' salary. */
   depensesPaie: number;
   /** commissionCabinet - depensesPaie (positive = gain, negative = loss). */
   net: number;
@@ -144,7 +153,8 @@ export function computeProfitability(
 
     commissionPerimetre += commissionPolices;
 
-    const depensesPaie = lignes.reduce((s, l) => s + l.total, 0);
+    const salairesManagers = input.salairesManagers ?? 0;
+    const depensesPaie = lignes.reduce((s, l) => s + l.total, 0) + salairesManagers;
     const commissionCabinet = commissionPerimetre + commissionHorsPerimetre;
 
     return {
@@ -160,6 +170,7 @@ export function computeProfitability(
         (s, l) => s + l.commissionAcquisitionTotale + l.commissionPolices,
         0,
       ),
+      salairesManagers,
       depensesPaie,
       net: commissionCabinet - depensesPaie,
     };

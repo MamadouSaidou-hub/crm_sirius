@@ -65,6 +65,18 @@ export async function fetchManagers(): Promise<User[]> {
   return (data ?? []).map((r) => mapProfile(r as ProfileRow));
 }
 
+/**
+ * Managers whose salary is a cost within the current user's view: every
+ * manager for an admin/gestionnaire (who see the whole cabinet), just
+ * themselves for a manager (the cost of running their own team), none for a
+ * commercial (who never sees cabinet-level profitability).
+ */
+export async function fetchManagersInScope(current: User): Promise<User[]> {
+  if (current.role === "manager") return [current];
+  if (current.role === "commercial") return [];
+  return fetchManagers();
+}
+
 /** All commercials (admin view; carries manager_id for grouping). */
 export async function fetchAllCommercials(): Promise<User[]> {
   const supabase = createClient();

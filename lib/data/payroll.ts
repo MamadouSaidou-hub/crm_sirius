@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 import type { ProductSegment, ProductType, User } from "@/lib/types";
-import { fetchAssignableCommercials } from "@/lib/data/profiles";
+import { fetchAssignableCommercials, fetchManagersInScope } from "@/lib/data/profiles";
+import { SALAIRE_MENSUEL_MANAGER } from "@/lib/payroll/config";
 import { fetchObjectives } from "@/lib/data/performance";
 import type { Targets } from "@/lib/payroll/objectives";
 import {
@@ -281,19 +282,22 @@ export interface PayrollRaw {
   payments: VersementInput[];
   policies: PayrollPolicy[];
   commercials: User[];
+  /** Managers whose salary is a cabinet expense within the current view. */
+  managers: User[];
   agreements: CommissionAgreement[];
   plans: RemunerationPlanEntry[];
 }
 
 /** Loads every row the current user may see (RLS scopes them) — once. */
 export async function fetchPayrollRaw(current: User): Promise<PayrollRaw> {
-  const [products, contracts, payments, policies, commercials, agreements, plans] =
+  const [products, contracts, payments, policies, commercials, managers, agreements, plans] =
     await Promise.all([
       fetchPayrollProducts(),
       fetchPayrollContracts(),
       fetchPayrollPayments(),
       fetchPayrollPolicies(),
       fetchAssignableCommercials(current),
+      fetchManagersInScope(current),
       fetchCommissionAgreements(),
       fetchRemunerationPlans(),
     ]);
@@ -303,6 +307,7 @@ export async function fetchPayrollRaw(current: User): Promise<PayrollRaw> {
     payments,
     policies,
     commercials,
+    managers,
     agreements,
     plans,
   };
@@ -450,6 +455,7 @@ function profitabilityInputFor(raw: PayrollRaw) {
     produits: raw.products,
     polices: evaluatePolicies(raw),
     ratesFor: ratesResolverFor(raw),
+    salairesManagers: raw.managers.length * SALAIRE_MENSUEL_MANAGER,
   };
 }
 

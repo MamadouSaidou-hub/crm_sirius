@@ -320,9 +320,14 @@ export default function PayrollPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               label="Rémunération totale"
-              value={formatFCFACompact(totalPay)}
+              value={formatFCFACompact(totalPay + snapshot.profitability.salairesManagers)}
               icon={Banknote}
               tone="gold"
+              hint={
+                snapshot.profitability.salairesManagers > 0
+                  ? `Dont ${formatFCFACompact(snapshot.profitability.salairesManagers)} de salaire(s) manager`
+                  : undefined
+              }
             />
             <StatCard
               label="Production"

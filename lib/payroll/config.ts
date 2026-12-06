@@ -32,3 +32,6 @@ export const PLAN_INITIAL: RemunerationPlan = {
  * in the app.
  */
 export const TAUX_CABINET_NSIA_VIE = 0.03;
+
+/** Fixed monthly salary paid to a commercial team's manager (FCFA). */
+export const SALAIRE_MENSUEL_MANAGER = 170_000;
