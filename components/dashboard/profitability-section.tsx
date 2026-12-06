@@ -83,7 +83,11 @@ export function ProfitabilitySection({ user, period }: { user: User; period: str
             current.primePerformance > 0
               ? ` · prime ${formatFCFACompact(current.primePerformance)}`
               : ""
-          } · commissions ${formatFCFACompact(current.commissionAcquisition)}`}
+          } · commissions ${formatFCFACompact(current.commissionAcquisition)}${
+            current.salairesManagers > 0
+              ? ` · manager(s) ${formatFCFACompact(current.salairesManagers)}`
+              : ""
+          }`}
         />
         <StatCard
           label="Commission cabinet"
