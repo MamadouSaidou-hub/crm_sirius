@@ -5,6 +5,7 @@ import {
   canDeletePayroll,
   canEditRates,
   canManageClients,
+  canSetManagerObjectives,
   canSetObjectives,
   canToggleActive,
   canManageTeam,
@@ -104,8 +105,12 @@ describe("activating and deactivating accounts", () => {
 });
 
 describe("objectives", () => {
-  it("managers and the direction fix them", () => {
+  it("managers and the direction fix a commercial's objective", () => {
     expect(ROLES.filter(canSetObjectives)).toEqual(["super_admin", "admin", "manager"]);
+  });
+
+  it("only the direction fixes a manager's own objective", () => {
+    expect(ROLES.filter(canSetManagerObjectives)).toEqual(["super_admin", "admin"]);
   });
 });
 

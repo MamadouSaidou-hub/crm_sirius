@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { useMockUser } from "@/lib/mock-auth";
 import { CURRENT_PERIOD } from "@/lib/data/performance";
-import { canSetObjectives } from "@/lib/permissions";
+import { canSetObjectives, isAdminLevel } from "@/lib/permissions";
 import { PageHeader } from "@/components/shared/page-header";
 import { PeriodSelector } from "@/components/performance/period-selector";
 import { CommercialPerformance } from "@/components/performance/commercial-performance";
 import { TeamSection } from "@/components/dashboard/team-section";
+import { ManagerObjectiveSection } from "@/components/performance/manager-objective-section";
 
 export default function PerformancePage() {
   const { user } = useMockUser();
@@ -23,6 +24,9 @@ export default function PerformancePage() {
 
       {user.role === "commercial" && (
         <CommercialPerformance user={user} period={period} />
+      )}
+      {(isAdminLevel(user.role) || user.role === "manager") && (
+        <ManagerObjectiveSection user={user} period={period} />
       )}
       {canSetObjectives(user.role) && <TeamSection user={user} period={period} />}
       {user.role === "gestionnaire" && (

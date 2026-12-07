@@ -110,3 +110,8 @@ export function canManageClients(role: UserRole): boolean {
 export function canSetObjectives(role: UserRole): boolean {
   return role === "manager" || isAdminLevel(role);
 }
+
+/** Fixing a manager's own monthly objective: the direction only, not the manager. */
+export function canSetManagerObjectives(role: UserRole): boolean {
+  return isAdminLevel(role);
+}
