@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { MockUserProvider } from "@/lib/mock-auth";
 import { SyncProvider } from "@/lib/offline/sync-provider";
+import { NavCountersProvider } from "@/lib/nav-counters";
 import { AppShell } from "@/components/layout/app-shell";
 
 export const metadata: Metadata = {
@@ -16,7 +17,9 @@ export default function AppLayout({
   return (
     <MockUserProvider>
       <SyncProvider>
-        <AppShell>{children}</AppShell>
+        <NavCountersProvider>
+          <AppShell>{children}</AppShell>
+        </NavCountersProvider>
       </SyncProvider>
     </MockUserProvider>
   );

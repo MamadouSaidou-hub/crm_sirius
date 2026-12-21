@@ -139,6 +139,25 @@ export async function fetchRenewalPipeline(
   return (data ?? []).map((r) => mapRenewalRow(r as unknown as RenewalRowRaw));
 }
 
+/**
+ * Count of policies in the "needs follow-up" bucket within the user's RLS
+ * scope: null status (just entered the window) OR a_relancer. Used by the
+ * sidebar badge so the gestionnaire sees the operational pressure at a glance.
+ */
+export async function fetchPendingRenewalCount(): Promise<number> {
+  const today = todayIso();
+  const windowEnd = addDaysIso(today, RENEWAL_WINDOW_DAYS);
+  const { count, error } = await createClient()
+    .from("payroll_policies")
+    .select("id", { count: "exact", head: true })
+    .not("expiry_date", "is", null)
+    .gte("expiry_date", today)
+    .lte("expiry_date", windowEnd)
+    .or("renewal_status.is.null,renewal_status.eq.a_relancer");
+  if (error) throw error;
+  return count ?? 0;
+}
+
 export interface RenewalPatch {
   status: RenewalStatus | null;
   note?: string | null;

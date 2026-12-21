@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { Insurer, User } from "@/lib/types";
 import { fetchInsurers } from "@/lib/data/insurers";
 import { createPayrollPolicy, type PayrollProduct } from "@/lib/data/payroll";
+import { updateRenewal } from "@/lib/data/renewals";
 import {
   evaluatePolicy,
   primeNetteFromTtc,
@@ -64,6 +65,21 @@ function num(value: string): number {
   return value.trim() === "" ? 0 : Number(value);
 }
 
+/** Pre-fill the dialog with the data of a previous policy. */
+export interface PolicyPrefill {
+  commercialId: string | null;
+  productId: string;
+  clientName: string;
+  reference: string | null;
+  effectiveDate: string;
+  expiryDate: string | null;
+  primeNette: number;
+  fga: number;
+  taxes: number;
+  accessories: number;
+  primeTtc: number;
+}
+
 interface PolicyDialogProps {
   commercials: User[];
   /** Per-policy (IARD) products only. */
@@ -79,6 +95,15 @@ interface PolicyDialogProps {
   allowCabinet?: boolean;
   /** The cabinet client this policy is for (name is then fixed). */
   client?: { id: string; name: string };
+  /** Pre-fill the form with an earlier policy (typically to renew it). */
+  prefill?: PolicyPrefill | null;
+  /**
+   * If set, the previous policy's renewal cycle is closed as "renouvele" once
+   * the new policy is saved — so the pipeline reflects the operational reality.
+   */
+  markRenewedId?: string | null;
+  /** Override the title (e.g. "Renouveler la police"). */
+  title?: string;
 }
 
 export function PolicyDialog({
@@ -92,6 +117,9 @@ export function PolicyDialog({
   onOpenChange,
   allowCabinet = false,
   client,
+  prefill,
+  markRenewedId,
+  title,
 }: PolicyDialogProps) {
   const { open, setOpen, controlled } = useDialogState(controlledOpen, onOpenChange);
   const [saving, setSaving] = useState(false);
@@ -116,6 +144,30 @@ export function PolicyDialog({
     if (!open) return;
     fetchInsurers().then(setInsurers).catch(() => setInsurers([]));
   }, [open]);
+
+  // When opened with a prefill (renewing an existing policy), copy the old
+  // policy's data into the form. Effective date defaults to the day after the
+  // old expiry so the new contract starts right where the previous one ends.
+  useEffect(() => {
+    if (!open || !prefill) return;
+    setCommercialId(prefill.commercialId ?? (allowCabinet ? CABINET : ""));
+    setProductId(prefill.productId);
+    if (!client) setClientName(prefill.clientName);
+    setReference(prefill.reference ?? "");
+    setEffectiveDate(
+      prefill.expiryDate
+        ? new Date(new Date(prefill.expiryDate).getTime() + 86_400_000)
+            .toISOString()
+            .slice(0, 10)
+        : new Date().toISOString().slice(0, 10),
+    );
+    setExpiryDate("");
+    setPrimeTtc(String(prefill.primeTtc));
+    setFga(String(prefill.fga));
+    setTaxes(String(prefill.taxes));
+    setAccessories(String(prefill.accessories));
+    setNetOverride(String(prefill.primeNette));
+  }, [open, prefill, allowCabinet, client]);
 
   const insurerName = (id: string) =>
     insurers.find((i) => i.id === id)?.shortName ?? "";
@@ -245,7 +297,19 @@ export function PolicyDialog({
         primeTtc: parsed.data.primeTtc,
         createdBy: userId,
       });
-      toast.success("Police enregistrée");
+      // The new policy exists → close the previous cycle as "renouvele". A
+      // failure here does not undo the creation, but the user is warned so
+      // they can set the status by hand.
+      if (markRenewedId) {
+        try {
+          await updateRenewal(markRenewedId, { status: "renouvele" });
+        } catch {
+          toast.warning(
+            "Nouvelle police enregistrée, mais la précédente n'a pas pu être marquée renouvelée.",
+          );
+        }
+      }
+      toast.success(markRenewedId ? "Police renouvelée" : "Police enregistrée");
       setOpen(false);
       reset();
       onCreated();
@@ -271,7 +335,7 @@ export function PolicyDialog({
       )}
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Nouvelle police IARD</DialogTitle>
+          <DialogTitle>{title ?? "Nouvelle police IARD"}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">

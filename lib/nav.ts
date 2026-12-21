@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import type { UserRole } from "@/lib/types";
 
+export type NavBadgeKind = "pending-renewals";
+
 export interface NavItem {
   label: string;
   href: string;
@@ -25,6 +27,8 @@ export interface NavItem {
   roles?: UserRole[];
   /** Match nested routes (e.g. /prospects/123) for active state. */
   matchNested?: boolean;
+  /** Dynamic counter shown next to the label (fetched client-side). */
+  badge?: NavBadgeKind;
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -49,7 +53,12 @@ export const NAV_ITEMS: NavItem[] = [
     icon: ShieldCheck,
     roles: ["super_admin", "admin", "gestionnaire"],
   },
-  { label: "Renouvellements", href: "/renewals", icon: CalendarClock },
+  {
+    label: "Renouvellements",
+    href: "/renewals",
+    icon: CalendarClock,
+    badge: "pending-renewals",
+  },
   { label: "Nouvelle simulation", href: "/simulation", icon: Calculator },
   { label: "Tâches", href: "/tasks", icon: CheckSquare },
   { label: "Objectifs", href: "/performance", icon: Target },

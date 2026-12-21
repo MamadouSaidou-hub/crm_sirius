@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useReducer, useState } from "react";
 import { CalendarClock, Loader2 } from "lucide-react";
 import { useMockUser } from "@/lib/mock-auth";
+import { useNavCounters } from "@/lib/nav-counters";
 import {
   ACTIVE_RENEWAL_STATUSES,
   RENEWAL_STATUS_LABELS,
@@ -12,6 +13,18 @@ import {
   type RenewalWindow,
 } from "@/lib/data/renewals";
 import { fetchAssignableCommercials } from "@/lib/data/profiles";
+import {
+  fetchPayrollProducts,
+  type PayrollProduct,
+} from "@/lib/data/payroll";
+import {
+  fetchCommissionAgreements,
+  fetchRemunerationPlans,
+} from "@/lib/data/commissions";
+import type {
+  CommissionAgreement,
+  RemunerationPlanEntry,
+} from "@/lib/payroll/rates";
 import type { User } from "@/lib/types";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -25,6 +38,10 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { RenewalCard } from "@/components/renewals/renewal-card";
+import {
+  PolicyDialog,
+  type PolicyPrefill,
+} from "@/components/payroll/policy-dialog";
 
 const WINDOW_OPTIONS: { value: RenewalWindow; label: string }[] = [
   { value: 7, label: "7 jours" },
@@ -34,12 +51,20 @@ const WINDOW_OPTIONS: { value: RenewalWindow; label: string }[] = [
 
 export default function RenewalsPage() {
   const { user } = useMockUser();
+  const { refresh: refreshCounters } = useNavCounters();
   const [windowDays, setWindowDays] = useState<RenewalWindow>(30);
   const [commercialId, setCommercialId] = useState<string | null>(null);
   const [includeClosed, setIncludeClosed] = useState(false);
   const [rows, setRows] = useState<RenewalRow[] | null>(null);
   const [commercials, setCommercials] = useState<User[]>([]);
   const [version, bump] = useReducer((x: number) => x + 1, 0);
+
+  // Policy-dialog state: loaded once (lazily) the first time the user opens it.
+  const [products, setProducts] = useState<PayrollProduct[]>([]);
+  const [agreements, setAgreements] = useState<CommissionAgreement[]>([]);
+  const [plans, setPlans] = useState<RemunerationPlanEntry[]>([]);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [renewingFrom, setRenewingFrom] = useState<RenewalRow | null>(null);
 
   useEffect(() => {
     fetchAssignableCommercials(user)
@@ -57,6 +82,49 @@ export default function RenewalsPage() {
       active = false;
     };
   }, [windowDays, commercialId, includeClosed, version]);
+
+  // Called by RenewalCard: load the policy-dialog's reference data the first
+  // time, then open the dialog pre-filled with the previous policy.
+  const onRenew = async (row: RenewalRow) => {
+    if (products.length === 0 || agreements.length === 0 || plans.length === 0) {
+      try {
+        const [p, a, pl] = await Promise.all([
+          fetchPayrollProducts(),
+          fetchCommissionAgreements(),
+          fetchRemunerationPlans(),
+        ]);
+        setProducts(p);
+        setAgreements(a);
+        setPlans(pl);
+      } catch {
+        /* the dialog will show its own error if it can't price */
+      }
+    }
+    setRenewingFrom(row);
+    setDialogOpen(true);
+  };
+
+  const prefill: PolicyPrefill | null = useMemo(() => {
+    if (!renewingFrom) return null;
+    return {
+      commercialId: renewingFrom.commercialId,
+      productId: renewingFrom.produitId,
+      clientName: renewingFrom.clientName,
+      reference: renewingFrom.reference,
+      effectiveDate: renewingFrom.dateEffet,
+      expiryDate: renewingFrom.dateExpiration,
+      primeNette: renewingFrom.primeNette,
+      fga: renewingFrom.fga,
+      taxes: renewingFrom.taxes,
+      accessories: renewingFrom.accessoires,
+      primeTtc: renewingFrom.primeTtc,
+    };
+  }, [renewingFrom]);
+
+  const onRenewed = () => {
+    bump();
+    refreshCounters();
+  };
 
   const grouped = useMemo(() => {
     const groups: Record<RenewalStatus | "nouveau", RenewalRow[]> = {
@@ -154,14 +222,16 @@ export default function RenewalsPage() {
             title="Nouvelles échéances"
             subtitle="Non encore prises en charge"
             rows={grouped.nouveau}
-            onChanged={bump}
+            onChanged={onRenewed}
+            onRenew={onRenew}
           />
           {ACTIVE_RENEWAL_STATUSES.map((status) => (
             <Section
               key={status}
               title={RENEWAL_STATUS_LABELS[status]}
               rows={grouped[status]}
-              onChanged={bump}
+              onChanged={onRenewed}
+              onRenew={onRenew}
             />
           ))}
           {includeClosed && (
@@ -169,17 +239,35 @@ export default function RenewalsPage() {
               <Section
                 title={RENEWAL_STATUS_LABELS.renouvele}
                 rows={grouped.renouvele}
-                onChanged={bump}
+                onChanged={onRenewed}
               />
               <Section
                 title={RENEWAL_STATUS_LABELS.perdu}
                 rows={grouped.perdu}
-                onChanged={bump}
+                onChanged={onRenewed}
+                onRenew={onRenew}
               />
             </>
           )}
         </div>
       )}
+
+      <PolicyDialog
+        commercials={commercials}
+        products={products.filter((p) => p.commissionMode === "per_policy")}
+        agreements={agreements}
+        plans={plans}
+        userId={user.id}
+        open={dialogOpen}
+        onOpenChange={(o) => {
+          setDialogOpen(o);
+          if (!o) setRenewingFrom(null);
+        }}
+        prefill={prefill}
+        markRenewedId={renewingFrom?.id ?? null}
+        title="Renouveler la police"
+        onCreated={onRenewed}
+      />
     </div>
   );
 }
@@ -189,11 +277,13 @@ function Section({
   subtitle,
   rows,
   onChanged,
+  onRenew,
 }: {
   title: string;
   subtitle?: string;
   rows: RenewalRow[];
   onChanged: () => void;
+  onRenew?: (row: RenewalRow) => void;
 }) {
   if (rows.length === 0) return null;
   return (
@@ -209,7 +299,12 @@ function Section({
       </div>
       <div className="space-y-3">
         {rows.map((row) => (
-          <RenewalCard key={row.id} row={row} onChanged={onChanged} />
+          <RenewalCard
+            key={row.id}
+            row={row}
+            onChanged={onChanged}
+            onRenew={onRenew}
+          />
         ))}
       </div>
     </section>

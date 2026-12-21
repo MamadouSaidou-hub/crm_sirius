@@ -8,6 +8,7 @@ import {
   CircleX,
   MessageCircle,
   Phone,
+  RefreshCw,
   Save,
   Undo2,
 } from "lucide-react";
@@ -31,6 +32,8 @@ import { ExpiryBadge } from "@/components/shared/expiry-badge";
 interface RenewalCardProps {
   row: RenewalRow;
   onChanged: () => void;
+  /** Open the "new policy" dialog pre-filled with this row to renew it. */
+  onRenew?: (row: RenewalRow) => void;
 }
 
 const STATUS_BADGE: Record<
@@ -45,7 +48,7 @@ const STATUS_BADGE: Record<
 };
 
 /** One row of the renewal pipeline: policy facts + status controls + note. */
-export function RenewalCard({ row, onChanged }: RenewalCardProps) {
+export function RenewalCard({ row, onChanged, onRenew }: RenewalCardProps) {
   const [note, setNote] = useState(row.renewalNote ?? "");
   const [followup, setFollowup] = useState(row.renewalFollowupDate ?? "");
   const [saving, setSaving] = useState<RenewalStatus | "note" | null>(null);
@@ -188,6 +191,17 @@ export function RenewalCard({ row, onChanged }: RenewalCardProps) {
               busy={saving === "a_relancer"}
               active={false}
             />
+          )}
+          {onRenew && row.renewalStatus !== "renouvele" && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => onRenew(row)}
+              className="ml-auto"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Créer le renouvellement
+            </Button>
           )}
         </div>
 
