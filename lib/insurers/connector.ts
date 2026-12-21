@@ -123,11 +123,24 @@ class AskiaConnector extends ApiConnector {
   }
 }
 
+/**
+ * Registry of live-API connectors. Adding a real insurer API (NSIA, SONAM,
+ * etc.) means writing its own `XxxConnector extends ApiConnector` with a real
+ * `simulate()`, then adding one entry here — `getConnector()` never changes.
+ * Insurers absent from this map fall back to the generic ApiConnector (API
+ * mock) or PortalConnector based on their `integrationMode`.
+ */
+const LIVE_API_CONNECTORS: Record<
+  string,
+  (insurer: Insurer) => InsurerConnector
+> = {
+  "ins-askia": (insurer) => new AskiaConnector(insurer),
+};
+
 /** Resolve the connector for an insurer. */
 export function getConnector(insurer: Insurer): InsurerConnector {
-  if (insurer.id === "ins-askia") {
-    return new AskiaConnector(insurer);
-  }
+  const live = LIVE_API_CONNECTORS[insurer.id];
+  if (live) return live(insurer);
   return insurer.integrationMode === "api"
     ? new ApiConnector(insurer)
     : new PortalConnector(insurer);
