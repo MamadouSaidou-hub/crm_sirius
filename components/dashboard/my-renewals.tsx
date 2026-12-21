@@ -3,18 +3,22 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
-import { fetchMyExpiringPolicies } from "@/lib/data/renewals";
-import type { PayrollPolicy } from "@/lib/data/payroll";
+import {
+  RENEWAL_STATUS_LABELS,
+  fetchMyExpiringPolicies,
+  type RenewalRow,
+} from "@/lib/data/renewals";
 import { RENEWAL_WINDOW_DAYS } from "@/lib/data/clients";
 import { todayIso } from "@/lib/portfolio";
 import { fullDate } from "@/lib/date";
 import { ExpiryBadge } from "@/components/shared/expiry-badge";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 /** IARD renewals a commercial has coming up in the next 30 days. */
 export function MyRenewals({ commercialId }: { commercialId: string }) {
-  const [policies, setPolicies] = useState<PayrollPolicy[] | null>(null);
+  const [policies, setPolicies] = useState<RenewalRow[] | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -37,7 +41,7 @@ export function MyRenewals({ commercialId }: { commercialId: string }) {
           Mes renouvellements ({RENEWAL_WINDOW_DAYS} prochains jours)
         </CardTitle>
         <Button asChild variant="ghost" size="sm">
-          <Link href="/policies?status=expiring">Tout voir</Link>
+          <Link href="/renewals">Tout voir</Link>
         </Button>
       </CardHeader>
       <CardContent>
@@ -45,7 +49,14 @@ export function MyRenewals({ commercialId }: { commercialId: string }) {
           {policies.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm">
               <div className="min-w-0">
-                <p className="truncate font-medium">{p.clientName}</p>
+                <div className="flex items-center gap-2">
+                  <p className="truncate font-medium">{p.clientName}</p>
+                  {p.renewalStatus && (
+                    <Badge variant="muted">
+                      {RENEWAL_STATUS_LABELS[p.renewalStatus]}
+                    </Badge>
+                  )}
+                </div>
                 {p.reference && (
                   <p className="text-xs text-muted-foreground">{p.reference}</p>
                 )}

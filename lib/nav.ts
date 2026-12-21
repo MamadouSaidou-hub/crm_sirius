@@ -1,6 +1,7 @@
 import {
   Building2,
   Calculator,
+  CalendarClock,
   Banknote,
   CheckSquare,
   Contact,
@@ -48,6 +49,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: ShieldCheck,
     roles: ["super_admin", "admin", "gestionnaire"],
   },
+  { label: "Renouvellements", href: "/renewals", icon: CalendarClock },
   { label: "Nouvelle simulation", href: "/simulation", icon: Calculator },
   { label: "Tâches", href: "/tasks", icon: CheckSquare },
   { label: "Objectifs", href: "/performance", icon: Target },
