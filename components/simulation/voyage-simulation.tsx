@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { AxaVoyageQuote } from "@/lib/insurers/axa-voyage";
-import type { NsiaVoyageQuote } from "@/lib/insurers/nsia-voyage";
+import type { VoyageQuote } from "@/lib/insurers/voyage";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -13,32 +12,23 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AskiaProductSimulation } from "@/components/simulation/askia-product-simulation";
-import { AxaVoyageForm } from "@/components/simulation/axa-voyage-form";
-import { AxaVoyageResult } from "@/components/simulation/axa-voyage-result";
-import { NsiaVoyageForm } from "@/components/simulation/nsia-voyage-form";
-import { NsiaVoyageResult } from "@/components/simulation/nsia-voyage-result";
-
-type Company = "askia" | "axa" | "nsia";
+import { VOYAGE_PROVIDERS } from "@/components/simulation/voyage-providers";
+import { VoyageQuoteResult } from "@/components/simulation/voyage-quote-result";
 
 /**
- * Voyage flow with an insurer switch: Askia (live API) or AXA (static tariff
- * grid, multi-traveler). Auto and the other products keep their own flows.
+ * Voyage flow with an insurer switch. Askia keeps its live-API component;
+ * every static-tariff insurer is driven by `VOYAGE_PROVIDERS` — adding one
+ * means adding one entry there, not touching this file.
  */
-const COMPANY_HINT: Record<Company, string> = {
-  askia: "Tarif calculé via l'API Askia",
-  axa: "Tarif Schengen par barème AXA",
-  nsia: "Tarif par barème NSIA (âge appliqué)",
-};
+const ASKIA_KEY = "askia";
+const ASKIA_HINT = "Tarif calculé via l'API Askia";
 
 export function VoyageSimulation() {
-  const [company, setCompany] = useState<Company>("askia");
-  const [axaQuote, setAxaQuote] = useState<AxaVoyageQuote | null>(null);
-  const [nsiaQuote, setNsiaQuote] = useState<NsiaVoyageQuote | null>(null);
+  const [company, setCompany] = useState<string>(ASKIA_KEY);
+  const [quote, setQuote] = useState<VoyageQuote | null>(null);
 
-  const resetQuotes = () => {
-    setAxaQuote(null);
-    setNsiaQuote(null);
-  };
+  const provider = VOYAGE_PROVIDERS.find((p) => p.key === company);
+  const hint = provider?.hint ?? ASKIA_HINT;
 
   return (
     <div className="space-y-6">
@@ -48,38 +38,38 @@ export function VoyageSimulation() {
           <Select
             value={company}
             onValueChange={(v) => {
-              setCompany(v as Company);
-              resetQuotes();
+              setCompany(v);
+              setQuote(null);
             }}
           >
             <SelectTrigger className="sm:w-72">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="askia">Askia Assurances (en ligne)</SelectItem>
-              <SelectItem value="axa">AXA Sénégal (grille)</SelectItem>
-              <SelectItem value="nsia">NSIA Sénégal (grille)</SelectItem>
+              <SelectItem value={ASKIA_KEY}>Askia Assurances (en ligne)</SelectItem>
+              {VOYAGE_PROVIDERS.map((p) => (
+                <SelectItem key={p.key} value={p.key}>
+                  {p.selectLabel}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
-          <p className="text-xs text-muted-foreground sm:ml-auto">
-            {COMPANY_HINT[company]}
-          </p>
+          <p className="text-xs text-muted-foreground sm:ml-auto">{hint}</p>
         </CardContent>
       </Card>
 
-      {company === "askia" && <AskiaProductSimulation product="voyage" />}
+      {company === ASKIA_KEY && <AskiaProductSimulation product="voyage" />}
 
-      {company === "axa" && (
+      {provider && (
         <>
-          <AxaVoyageForm onQuote={setAxaQuote} />
-          {axaQuote && <AxaVoyageResult quote={axaQuote} />}
-        </>
-      )}
-
-      {company === "nsia" && (
-        <>
-          <NsiaVoyageForm onQuote={setNsiaQuote} />
-          {nsiaQuote && <NsiaVoyageResult quote={nsiaQuote} />}
+          <provider.Form onQuote={setQuote} />
+          {quote && (
+            <VoyageQuoteResult
+              title={provider.resultTitle}
+              quote={quote}
+              notes={provider.notes}
+            />
+          )}
         </>
       )}
     </div>

@@ -10,6 +10,8 @@
  * forfaitaire (pas de coefficient d'âge).
  */
 
+import type { VoyageQuote, VoyageQuoteLine } from "@/lib/insurers/voyage";
+
 export type NsiaFamily = "standard" | "etudiant" | "pelerinage";
 
 export interface NsiaFormule {
@@ -149,23 +151,6 @@ function baseTtc(
   return grid[formuleKey]?.[durationKey] ?? 0;
 }
 
-export interface NsiaQuoteLine {
-  label: string;
-  count: number;
-  factor: number;
-  unitTtc: number;
-  subtotal: number;
-}
-
-export interface NsiaVoyageQuote {
-  formuleLabel: string;
-  durationLabel: string;
-  family: NsiaFamily;
-  lines: NsiaQuoteLine[];
-  travelers: number;
-  totalTtc: number;
-}
-
 function meta(formuleKey: string, durationKey: string) {
   const formule = NSIA_FORMULES.find((f) => f.key === formuleKey);
   const family = formule?.family ?? "standard";
@@ -179,26 +164,24 @@ export function priceNsiaStandard(
   formuleKey: string,
   durationKey: string,
   counts: Record<string, number>,
-): NsiaVoyageQuote {
-  const { formule, family, durationLabel } = meta(formuleKey, durationKey);
+): VoyageQuote {
+  const { formule, durationLabel } = meta(formuleKey, durationKey);
   const base = baseTtc("standard", formuleKey, durationKey);
-  const lines: NsiaQuoteLine[] = NSIA_AGE_TIERS.filter(
+  const lines: VoyageQuoteLine[] = NSIA_AGE_TIERS.filter(
     (t) => (counts[t.key] ?? 0) > 0,
   ).map((t) => {
     const unitTtc = Math.round(base * t.factor);
     const count = counts[t.key];
     return {
+      key: t.key,
       label: t.label,
       count,
-      factor: t.factor,
       unitTtc,
       subtotal: unitTtc * count,
     };
   });
   return {
-    formuleLabel: formule?.label ?? "",
-    durationLabel,
-    family,
+    subtitle: `${formule?.label ?? ""} · ${durationLabel}`,
     lines,
     travelers: lines.reduce((s, l) => s + l.count, 0),
     totalTtc: lines.reduce((s, l) => s + l.subtotal, 0),
@@ -210,17 +193,23 @@ export function priceNsiaFlat(
   formuleKey: string,
   durationKey: string,
   count: number,
-): NsiaVoyageQuote {
+): VoyageQuote {
   const { formule, family, durationLabel } = meta(formuleKey, durationKey);
   const unitTtc = baseTtc(family, formuleKey, durationKey);
-  const lines: NsiaQuoteLine[] =
+  const lines: VoyageQuoteLine[] =
     count > 0
-      ? [{ label: "Voyageur", count, factor: 1, unitTtc, subtotal: unitTtc * count }]
+      ? [
+          {
+            key: "traveler",
+            label: "Voyageur",
+            count,
+            unitTtc,
+            subtotal: unitTtc * count,
+          },
+        ]
       : [];
   return {
-    formuleLabel: formule?.label ?? "",
-    durationLabel,
-    family,
+    subtitle: `${formule?.label ?? ""} · ${durationLabel}`,
     lines,
     travelers: count,
     totalTtc: unitTtc * count,

@@ -8,8 +8,8 @@ import {
   nsiaDurations,
   priceNsiaFlat,
   priceNsiaStandard,
-  type NsiaVoyageQuote,
 } from "@/lib/insurers/nsia-voyage";
+import type { VoyageQuote } from "@/lib/insurers/voyage";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/select";
 
 interface NsiaVoyageFormProps {
-  onQuote: (quote: NsiaVoyageQuote) => void;
+  onQuote: (quote: VoyageQuote) => void;
 }
 
 // Formules grouped by their `group` label for the select.

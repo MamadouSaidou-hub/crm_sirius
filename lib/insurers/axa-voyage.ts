@@ -5,6 +5,8 @@
  * zone et durée : PN (prime nette) + COÛT (accessoire, 3 000 fixe) + TAXE = TTC.
  */
 
+import type { VoyageQuote, VoyageQuoteLine } from "@/lib/insurers/voyage";
+
 export type AxaAgeBand = "child" | "adult" | "senior";
 export type AxaZone = "zone1" | "zone2";
 export type AxaDurationKey =
@@ -141,54 +143,46 @@ export interface AxaTravelerLine {
   count: number;
 }
 
-export interface AxaVoyageQuoteLine {
-  band: AxaAgeBand;
-  label: string;
-  count: number;
-  unit: AxaVoyageRate;
-  subtotalTtc: number;
-}
-
-export interface AxaVoyageQuote {
-  zone: AxaZone;
-  duration: AxaDurationKey;
-  lines: AxaVoyageQuoteLine[];
-  travelers: number;
-  totalPn: number;
-  totalCout: number;
-  totalTaxe: number;
-  totalTtc: number;
-}
-
 /** Price a trip: sum each age band's TTC × head count. */
 export function priceAxaVoyage(
   zone: AxaZone,
   duration: AxaDurationKey,
   travelers: AxaTravelerLine[],
-): AxaVoyageQuote {
-  const lines: AxaVoyageQuoteLine[] = travelers
+): VoyageQuote {
+  const zoneLabel = AXA_ZONES.find((z) => z.key === zone)?.label ?? "";
+  const durationLabel =
+    AXA_DURATIONS.find((d) => d.key === duration)?.label ?? "";
+
+  const lines: VoyageQuoteLine[] = travelers
     .filter((t) => t.count > 0)
     .map((t) => {
       const unit = AXA_VOYAGE_GRID[t.band][zone][duration];
       const label =
         AXA_AGE_BANDS.find((b) => b.key === t.band)?.label ?? t.band;
       return {
-        band: t.band,
+        key: t.band,
         label,
         count: t.count,
-        unit,
-        subtotalTtc: unit.ttc * t.count,
+        unitTtc: unit.ttc,
+        subtotal: unit.ttc * t.count,
       };
     });
 
+  const totalPn = travelers
+    .filter((t) => t.count > 0)
+    .reduce((s, t) => s + AXA_VOYAGE_GRID[t.band][zone][duration].pn * t.count, 0);
+  const totalCout = travelers
+    .filter((t) => t.count > 0)
+    .reduce((s, t) => s + AXA_VOYAGE_GRID[t.band][zone][duration].cout * t.count, 0);
+  const totalTaxe = travelers
+    .filter((t) => t.count > 0)
+    .reduce((s, t) => s + AXA_VOYAGE_GRID[t.band][zone][duration].taxe * t.count, 0);
+
   return {
-    zone,
-    duration,
+    subtitle: `${zoneLabel} · ${durationLabel}`,
     lines,
     travelers: lines.reduce((s, l) => s + l.count, 0),
-    totalPn: lines.reduce((s, l) => s + l.unit.pn * l.count, 0),
-    totalCout: lines.reduce((s, l) => s + l.unit.cout * l.count, 0),
-    totalTaxe: lines.reduce((s, l) => s + l.unit.taxe * l.count, 0),
-    totalTtc: lines.reduce((s, l) => s + l.subtotalTtc, 0),
+    totalTtc: lines.reduce((s, l) => s + l.subtotal, 0),
+    breakdown: { totalPn, totalCout, totalTaxe },
   };
 }

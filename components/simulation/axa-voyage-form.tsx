@@ -9,9 +9,9 @@ import {
   priceAxaVoyage,
   type AxaAgeBand,
   type AxaDurationKey,
-  type AxaVoyageQuote,
   type AxaZone,
 } from "@/lib/insurers/axa-voyage";
+import type { VoyageQuote } from "@/lib/insurers/voyage";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/select";
 
 interface AxaVoyageFormProps {
-  onQuote: (quote: AxaVoyageQuote) => void;
+  onQuote: (quote: VoyageQuote) => void;
 }
 
 export function AxaVoyageForm({ onQuote }: AxaVoyageFormProps) {
