@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Minus, Plane, Plus } from "lucide-react";
+import { Minus, Plane, Plus, ScanLine, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import {
   NSIA_AGE_TIERS,
   NSIA_FORMULES,
@@ -10,6 +11,12 @@ import {
   priceNsiaStandard,
 } from "@/lib/insurers/nsia-voyage";
 import type { VoyageQuote } from "@/lib/insurers/voyage";
+import {
+  ageFromBirthDate,
+  nsiaTierFromAge,
+} from "@/lib/ocr/extract";
+import type { PasseportExtracted } from "@/lib/ocr/types";
+import { DocumentScannerDialog } from "@/components/ocr/document-scanner-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -28,6 +35,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
+
+const NSIA_TIER_LABEL: Record<string, string> = {
+  child: "Moins de 18 ans",
+  adult: "18 à 65 ans",
+  senior1: "66 à 75 ans",
+  senior2: "76 à 80 ans",
+};
 
 interface NsiaVoyageFormProps {
   onQuote: (quote: VoyageQuote) => void;
@@ -59,6 +74,35 @@ export function NsiaVoyageForm({ onQuote }: NsiaVoyageFormProps) {
     senior2: 0,
   });
   const [flatCount, setFlatCount] = useState(1);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [flashed, setFlashed] = useState<string | null>(null);
+
+  /** Adds the passport holder to the right NSIA age tier (standard formules only). */
+  const applyPasseport = (data: PasseportExtracted) => {
+    const age = ageFromBirthDate(data.dateNaissance);
+    if (age === null) {
+      toast.error("Date de naissance illisible — ajoutez le voyageur manuellement.");
+      return;
+    }
+    if (!isStandard) {
+      setFlatCount((prev) => Math.min(20, prev + 1));
+      toast.success(`${data.prenom} ${data.nom} ajouté (+1 voyageur).`);
+      return;
+    }
+    if (age > 80) {
+      toast.warning(
+        `NSIA ne couvre pas au-delà de 80 ans (voyageur ${age} ans). Voyageur non ajouté.`,
+      );
+      return;
+    }
+    const tier = nsiaTierFromAge(age);
+    setCounts((prev) => ({ ...prev, [tier]: Math.min(20, (prev[tier] ?? 0) + 1) }));
+    setFlashed(tier);
+    toast.success(
+      `${data.prenom} ${data.nom} (${age} ans) ajouté — ${NSIA_TIER_LABEL[tier]}.`,
+    );
+    window.setTimeout(() => setFlashed(null), 2500);
+  };
 
   const isStandard = formule.family === "standard";
 
@@ -92,6 +136,25 @@ export function NsiaVoyageForm({ onQuote }: NsiaVoyageFormProps) {
 
   return (
     <form onSubmit={submit} className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-sirius-gold/40 bg-sirius-gold/5 p-3">
+        <div className="flex items-center gap-2 text-sm">
+          <Sparkles className="h-4 w-4 text-sirius-gold" />
+          <span className="text-foreground">
+            Scannez le passeport pour ajouter un voyageur dans la bonne tranche d&apos;âge.
+          </span>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setScannerOpen(true)}
+          className="border-sirius-gold/50 text-sirius-gold hover:bg-sirius-gold/10"
+        >
+          <ScanLine className="h-4 w-4" />
+          Scanner un passeport
+        </Button>
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -145,7 +208,10 @@ export function NsiaVoyageForm({ onQuote }: NsiaVoyageFormProps) {
                 {NSIA_AGE_TIERS.map((t) => (
                   <div
                     key={t.key}
-                    className="flex items-center justify-between rounded-md border border-border bg-secondary/40 px-3 py-2"
+                    className={cn(
+                      "flex items-center justify-between rounded-md border border-border bg-secondary/40 px-3 py-2",
+                      flashed === t.key && "animate-ocr-highlight",
+                    )}
                   >
                     <span className="text-sm text-foreground">{t.label}</span>
                     <div className="flex items-center gap-2">
@@ -211,6 +277,13 @@ export function NsiaVoyageForm({ onQuote }: NsiaVoyageFormProps) {
           Calculer le tarif
         </Button>
       </div>
+
+      <DocumentScannerDialog
+        open={scannerOpen}
+        onOpenChange={setScannerOpen}
+        documentType="passeport"
+        onExtracted={applyPasseport}
+      />
     </form>
   );
 }

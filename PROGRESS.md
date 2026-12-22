@@ -4,7 +4,7 @@ Ce document récapitule tout ce qui a été construit **au-delà du cahier des c
 ([CLAUDE.md](./CLAUDE.md)). Les sections 1 à 7 décrivent le prototype d'origine (données mockées) ;
 le projet est depuis **en production sur Supabase + Vercel** (voir « Migration production »), et les
 sections 9 à 15 décrivent les modules ajoutés ensuite : paie des commerciaux, taux de commission,
-polices IARD, rôles, sécurité, clôture mensuelle. **Dernière mise à jour : 30 novembre 2026.**
+polices IARD, rôles, sécurité, clôture mensuelle. **Dernière mise à jour : 22 décembre 2026.**
 
 ---
 
@@ -340,14 +340,121 @@ de bord commence par **« Mon équipe »** :
 
 À faire ensuite : objectifs de toute l'équipe en lot, réaffectation de prospects, alertes d'inactivité.
 
----
+## 18. Pipeline de renouvellement (décembre 2026)
 
-## Prochaines pistes évoquées (non faites)
+Suivi des polices IARD qui arrivent à échéance, avec un vrai cycle « à relancer → contactée → renouvelée
+ou perdue » et un raccourci pour générer la police suivante sans tout retaper.
 
-- **Alertes de renouvellement** (30 jours avant l'expiration d'une police) avec suivi (à relancer, relancé,
-  renouvelé, perdu).
-- **Import de l'historique** du fichier Excel de la gestionnaire (vérification avant écriture, regroupement par
-  client, comparaison de la commission calculée avec celle du fichier).
+### Base (SQL `17_renewal_pipeline.sql`)
+
+- Type énuméré `renewal_status` (`a_relancer`, `contacte`, `renouvele`, `perdu`, `sans_reponse`) et quatre
+  colonnes ajoutées à `payroll_policies` : `renewal_status`, `renewal_note`, `renewal_followup_date`,
+  `renewal_updated_at`, `renewal_updated_by` (qui référence `profiles`).
+- Trigger `touch_renewal_update()` qui remplit automatiquement `renewal_updated_at` / `renewal_updated_by` à
+  chaque changement de statut ou de note. Le trigger d'audit existant trace déjà chaque modification.
+- Index partiel sur (`renewal_status`, `expiry_date`) pour que la liste des renouvellements reste rapide même
+  avec plusieurs milliers de polices.
+
+### Page `/renewals`
+
+- **Filtres** : fenêtre d'échéance (7 / 30 / 60 jours), commercial (admin / manager / gestionnaire),
+  interrupteur « afficher aussi renouvelées et perdues ». La fenêtre par défaut est 30 jours.
+- **Sections groupées** : « Nouvelles échéances » (statut non défini) puis une section par statut actif,
+  chacune avec son compteur.
+- **`RenewalCard`** ([components/renewals/renewal-card.tsx](./components/renewals/renewal-card.tsx)) : nom
+  du client, référence, commercial, prime TTC, badge d'échéance couleur, zone de note + date de rappel,
+  quatre boutons d'action (Contacté, Sans réponse, Renouvelée, Perdue) et un bouton **« Créer le
+  renouvellement »** qui ouvre le dialog de nouvelle police pré-rempli (voir plus bas). Un bouton
+  « Remettre à relancer » permet d'annuler une action.
+- Chaque action enregistre immédiatement en base, remonte un toast et rafraîchit le compteur de la sidebar.
+
+### Compteur dans la sidebar
+
+- Nouvelle entrée **Renouvellements** entre Polices et Nouvelle simulation, avec une pastille rouge
+  indiquant le nombre de polices actives à relancer (ou en attente d'action) pour l'utilisateur.
+- `NavCountersProvider` ([lib/nav-counters.tsx](./lib/nav-counters.tsx)) : contexte qui interroge
+  `fetchPendingRenewalCount()` toutes les 60 secondes et expose `refresh()` — chaque action sur une carte
+  renvoie la pastille à jour immédiatement.
+- Compact : quand la sidebar est réduite, la pastille devient un point rouge.
+
+### Renouvellement en un clic
+
+- `PolicyDialog` ([components/payroll/policy-dialog.tsx](./components/payroll/policy-dialog.tsx)) accepte
+  maintenant `prefill` (données de l'ancienne police), `markRenewedId` (l'id à clôturer) et `title`.
+- Flux : clic sur « Créer le renouvellement » → chargement à la volée de produits, conventions et plans de
+  rémunération → ouverture du dialog pré-rempli (commercial, produit, assuré, référence, montants, date
+  d'effet = jour après l'ancienne expiration).
+- À la sauvegarde, le nouveau contrat est créé **et** l'ancien est automatiquement passé en `renouvele` →
+  le compteur de la sidebar descend, la carte quitte la pile « à relancer ». Si la deuxième opération
+  échoue, un warning invite la gestionnaire à passer le statut à la main.
+
+### Dashboard
+
+- La carte **« Polices qui arrivent à échéance »** ([my-renewals.tsx](./components/dashboard/my-renewals.tsx))
+  affiche désormais le statut de renouvellement et renvoie vers `/renewals` au lieu de la liste brute.
+
+## 19. Scanner de documents (OCR) — pré-remplissage des devis (décembre 2026)
+
+La gestionnaire passait trop de temps à retaper les informations d'un client depuis une photo WhatsApp. On
+charge le document, l'OCR extrait les champs, le formulaire se remplit tout seul — elle n'a plus qu'à
+vérifier.
+
+### Architecture indépendante des compagnies
+
+- **Couche OCR centralisée** ([lib/ocr/](./lib/ocr/)) : une carte grise est une carte grise, qu'elle serve
+  AXA, NSIA, Sonam ou SUNU. Les payloads extraits (`CarteGriseExtracted`, `PasseportExtracted`,
+  `CniExtracted`, `PermisExtracted`) sont universels. Toutes les compagnies présentes et futures
+  bénéficieront du même pipeline.
+- **Score de confiance par champ** (0..1) : un champ en dessous de `CONFIDENCE_WARN_THRESHOLD` (0,8) est
+  flashé en orange au lieu de doré, pour inciter à une relecture.
+- **Façade** `lib/ocr/extract.ts` : pour l'instant branchée sur un mock (`lib/ocr/mock.ts`) avec un délai
+  réaliste de ~1,5 s. Un seul point de code à changer pour brancher la vraie API Claude Vision (via une
+  route serveur Next, clé Anthropic en variable d'environnement, jamais dans le navigateur).
+
+### UX commune
+
+- **`DocumentScannerDialog`** ([components/ocr/document-scanner-dialog.tsx](./components/ocr/document-scanner-dialog.tsx))
+  générique (discriminated union sur `documentType`) : drag & drop d'une image ou d'un PDF (JPG/PNG/WebP/PDF,
+  10 Mo max), aperçu, bouton **« Extraire les informations »**, spinner pendant l'extraction, fermeture
+  automatique à la fin.
+- **Bandeau d'invitation** doré pointillé au-dessus de chaque formulaire concerné : *« Gagnez du temps :
+  scannez X pour pré-remplir… »*.
+- **Flash des champs remplis** : animations Tailwind `animate-ocr-highlight` (doré, confiance OK) et
+  `animate-ocr-highlight-warn` (orange, confiance basse). Durée 2,4 s.
+- **Bannière post-extraction** turquoise : *« Champs pré-remplis automatiquement — les champs en orange
+  sont à revérifier »* avec bouton **« Tout est bon »**.
+
+### Branché aujourd'hui
+
+- **Formulaire auto** (`/prospects/[id]/simulation` → onglet Auto) : scan de la **carte grise** →
+  immatriculation, marque, modèle, puissance fiscale, nombre de places, année de 1re mise en circulation,
+  énergie, n° de châssis, propriétaire, adresse. Les 4 champs présents dans le form (puissance, places,
+  année, énergie) flashent à l'arrivée du JSON.
+- **Formulaires voyage AXA et NSIA** : scan du **passeport** → date de naissance → calcul automatique de
+  l'âge et insertion dans la bonne tranche (`axaBandFromAge` → child / adult / senior ; `nsiaTierFromAge` →
+  child / adult / senior1 / senior2). Flash doré sur la ligne concernée + toast *« Diallo Mamadou
+  (37 ans) ajouté comme Adulte »*.
+- **Garde-fou d'éligibilité** : passeport d'un voyageur > 74 ans sur AXA (ou > 80 ans sur NSIA) → avertissement,
+  pas d'ajout — la compagnie ne couvre pas cette tranche. Sur une formule NSIA « flat » (sans tranche), le
+  compteur global s'incrémente.
+
+### Extensible
+
+- Ajouter une **nouvelle compagnie auto / voyage** : importer `DocumentScannerDialog`, créer une fonction
+  `applyCarteGrise` / `applyPasseport` dans le form, mapper les champs — ~20 lignes.
+- Ajouter un **nouveau type de document** (CNI, permis, titre foncier, facture SENELEC…) : étendre l'union
+  `OcrDocumentType`, ajouter un mock, câbler dans le dialog — pas d'impact sur les autres documents.
+- Ajouter une **tranche d'âge non standard** pour une nouvelle compagnie voyage : nouvelle fonction
+  `xxxTierFromAge` dans `extract.ts`, isolée.
+
+### Reste à faire
+
+- Brancher la vraie API Claude Vision à la place du mock (route serveur + `ANTHROPIC_API_KEY`).
+- Stocker la photo scannée dans Supabase Storage attachée au prospect (traçabilité, audit).
+- Étendre à MRH (titre foncier / facture SENELEC pour l'adresse du bien) et aux formulaires de création de
+  prospect / client (CNI pour l'identité). Extraire le `applyXxx` répétitif en hook `useOcrFill()` quand
+  3-4 compagnies seront branchées.
+
 
 - **Contrôle des commissions des compagnies** : calculer ce que chaque compagnie doit au cabinet, le
   comparer aux chèques et virements reçus, repérer les écarts.

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Minus, Plane, Plus } from "lucide-react";
+import { Minus, Plane, Plus, ScanLine, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import {
   AXA_AGE_BANDS,
   AXA_DURATIONS,
@@ -12,6 +13,12 @@ import {
   type AxaZone,
 } from "@/lib/insurers/axa-voyage";
 import type { VoyageQuote } from "@/lib/insurers/voyage";
+import {
+  ageFromBirthDate,
+  axaBandFromAge,
+} from "@/lib/ocr/extract";
+import type { PasseportExtracted } from "@/lib/ocr/types";
+import { DocumentScannerDialog } from "@/components/ocr/document-scanner-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -27,6 +34,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
+
+const AXA_BAND_LABELS: Record<AxaAgeBand, string> = {
+  child: "Enfant",
+  adult: "Adulte",
+  senior: "Senior",
+};
 
 interface AxaVoyageFormProps {
   onQuote: (quote: VoyageQuote) => void;
@@ -40,11 +54,35 @@ export function AxaVoyageForm({ onQuote }: AxaVoyageFormProps) {
     adult: 1,
     senior: 0,
   });
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [flashed, setFlashed] = useState<AxaAgeBand | null>(null);
 
   const total = counts.child + counts.adult + counts.senior;
 
   const setCount = (band: AxaAgeBand, next: number) =>
     setCounts((prev) => ({ ...prev, [band]: Math.max(0, Math.min(20, next)) }));
+
+  /** Adds the passport holder to the matching AXA age band and flashes it. */
+  const applyPasseport = (data: PasseportExtracted) => {
+    const age = ageFromBirthDate(data.dateNaissance);
+    if (age === null) {
+      toast.error("Date de naissance illisible — ajoutez le voyageur manuellement.");
+      return;
+    }
+    if (age > 74) {
+      toast.warning(
+        `AXA ne couvre pas au-delà de 74 ans (voyageur ${age} ans). Voyageur non ajouté.`,
+      );
+      return;
+    }
+    const band = axaBandFromAge(age);
+    setCounts((prev) => ({ ...prev, [band]: Math.min(20, prev[band] + 1) }));
+    setFlashed(band);
+    toast.success(
+      `${data.prenom} ${data.nom} (${age} ans) ajouté comme ${AXA_BAND_LABELS[band]}.`,
+    );
+    window.setTimeout(() => setFlashed(null), 2500);
+  };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,6 +96,25 @@ export function AxaVoyageForm({ onQuote }: AxaVoyageFormProps) {
 
   return (
     <form onSubmit={submit} className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-sirius-gold/40 bg-sirius-gold/5 p-3">
+        <div className="flex items-center gap-2 text-sm">
+          <Sparkles className="h-4 w-4 text-sirius-gold" />
+          <span className="text-foreground">
+            Scannez le passeport pour ajouter un voyageur dans la bonne tranche d&apos;âge.
+          </span>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setScannerOpen(true)}
+          className="border-sirius-gold/50 text-sirius-gold hover:bg-sirius-gold/10"
+        >
+          <ScanLine className="h-4 w-4" />
+          Scanner un passeport
+        </Button>
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -108,7 +165,10 @@ export function AxaVoyageForm({ onQuote }: AxaVoyageFormProps) {
               {AXA_AGE_BANDS.map((b) => (
                 <div
                   key={b.key}
-                  className="flex items-center justify-between rounded-md border border-border bg-secondary/40 px-3 py-2"
+                  className={cn(
+                    "flex items-center justify-between rounded-md border border-border bg-secondary/40 px-3 py-2",
+                    flashed === b.key && "animate-ocr-highlight",
+                  )}
                 >
                   <span className="text-sm text-foreground">{b.label}</span>
                   <div className="flex items-center gap-2">
@@ -152,6 +212,13 @@ export function AxaVoyageForm({ onQuote }: AxaVoyageFormProps) {
           Calculer le tarif ({total} voyageur{total > 1 ? "s" : ""})
         </Button>
       </div>
+
+      <DocumentScannerDialog
+        open={scannerOpen}
+        onOpenChange={setScannerOpen}
+        documentType="passeport"
+        onExtracted={applyPasseport}
+      />
     </form>
   );
 }

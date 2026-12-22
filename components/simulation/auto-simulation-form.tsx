@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Car } from "lucide-react";
+import { Car, CheckCircle2, ScanLine, Sparkles } from "lucide-react";
 import type {
   AutoFormula,
   AutoFuel,
@@ -17,6 +18,12 @@ import {
   AUTO_FUEL_LABELS,
   AUTO_USAGE_LABELS,
 } from "@/lib/constants";
+import type {
+  CarteGriseExtracted,
+  FieldConfidence,
+} from "@/lib/ocr/types";
+import { CONFIDENCE_WARN_THRESHOLD } from "@/lib/ocr/extract";
+import { DocumentScannerDialog } from "@/components/ocr/document-scanner-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,6 +41,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+
+/** Which fields the carte grise can fill in on this form. */
+type AutoOcrField =
+  | "fiscalPower"
+  | "seats"
+  | "firstRegistrationYear"
+  | "fuel";
 
 const CURRENT_YEAR = new Date().getFullYear();
 const FUELS = Object.keys(AUTO_FUEL_LABELS) as AutoFuel[];
@@ -102,6 +116,33 @@ export function AutoSimulationForm({
   const usage = watch("usage");
   const formula = watch("formula");
 
+  // Scanner state: dialog + per-field flash + banner that fades on confirmation.
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [filled, setFilled] = useState<Partial<Record<AutoOcrField, "ok" | "warn">>>({});
+  const [bannerVisible, setBannerVisible] = useState(false);
+
+  /** Applies the OCR payload to the form; records which fields flashed and how. */
+  const applyCarteGrise = (
+    data: CarteGriseExtracted,
+    confidence: FieldConfidence<CarteGriseExtracted>,
+  ) => {
+    const next: Partial<Record<AutoOcrField, "ok" | "warn">> = {};
+    const level = (c?: number): "ok" | "warn" =>
+      c !== undefined && c < CONFIDENCE_WARN_THRESHOLD ? "warn" : "ok";
+    setValue("fiscalPower", data.fiscalPower, { shouldValidate: true });
+    next.fiscalPower = level(confidence.fiscalPower);
+    setValue("seats", data.seats, { shouldValidate: true });
+    next.seats = level(confidence.seats);
+    setValue("firstRegistrationYear", data.firstRegistrationYear, { shouldValidate: true });
+    next.firstRegistrationYear = level(confidence.firstRegistrationYear);
+    setValue("fuel", data.energie, { shouldValidate: true });
+    next.fuel = level(confidence.energie);
+    setFilled(next);
+    setBannerVisible(true);
+    // Clear highlights after the animation so a second scan can re-trigger it.
+    window.setTimeout(() => setFilled({}), 2500);
+  };
+
   const onSubmit = (values: FormValues) => {
     onSimulate({
       fiscalPower: Number(values.fiscalPower),
@@ -117,6 +158,46 @@ export function AutoSimulationForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-sirius-gold/40 bg-sirius-gold/5 p-3">
+        <div className="flex items-center gap-2 text-sm">
+          <Sparkles className="h-4 w-4 text-sirius-gold" />
+          <span className="text-foreground">
+            Gagnez du temps : scannez la carte grise pour pré-remplir le véhicule.
+          </span>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setScannerOpen(true)}
+          className="border-sirius-gold/50 text-sirius-gold hover:bg-sirius-gold/10"
+        >
+          <ScanLine className="h-4 w-4" />
+          Scanner la carte grise
+        </Button>
+      </div>
+
+      {bannerVisible && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-sirius-teal/40 bg-sirius-teal/10 p-3 text-sm animate-fade-in">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-sirius-teal" />
+            <span>
+              Champs pré-remplis automatiquement. Les champs{" "}
+              <span className="font-semibold text-sirius-warning">en orange</span>{" "}
+              sont à revérifier.
+            </span>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => setBannerVisible(false)}
+          >
+            Tout est bon
+          </Button>
+        </div>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -125,16 +206,27 @@ export function AutoSimulationForm({
           </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Puissance fiscale (CV)" error={errors.fiscalPower?.message} required>
+          <Field
+            label="Puissance fiscale (CV)"
+            error={errors.fiscalPower?.message}
+            required
+            flash={filled.fiscalPower}
+          >
             <Input type="number" {...register("fiscalPower")} placeholder="7" />
           </Field>
-          <Field label="Nombre de places" error={errors.seats?.message} required>
+          <Field
+            label="Nombre de places"
+            error={errors.seats?.message}
+            required
+            flash={filled.seats}
+          >
             <Input type="number" {...register("seats")} placeholder="5" />
           </Field>
           <Field
             label="Année de 1re mise en circulation"
             error={errors.firstRegistrationYear?.message}
             required
+            flash={filled.firstRegistrationYear}
           >
             <Input
               type="number"
@@ -142,7 +234,7 @@ export function AutoSimulationForm({
               placeholder="2018"
             />
           </Field>
-          <Field label="Énergie" required>
+          <Field label="Énergie" required flash={filled.fuel}>
             <Select value={fuel} onValueChange={(v) => setValue("fuel", v as AutoFuel)}>
               <SelectTrigger>
                 <SelectValue />
@@ -241,6 +333,13 @@ export function AutoSimulationForm({
           Comparer les offres
         </Button>
       </div>
+
+      <DocumentScannerDialog
+        open={scannerOpen}
+        onOpenChange={setScannerOpen}
+        documentType="carte_grise"
+        onExtracted={applyCarteGrise}
+      />
     </form>
   );
 }
@@ -250,14 +349,23 @@ function Field({
   error,
   required,
   children,
+  flash,
 }: {
   label: string;
   error?: string;
   required?: boolean;
   children: React.ReactNode;
+  /** Highlight animation applied right after an OCR fill. */
+  flash?: "ok" | "warn";
 }) {
   return (
-    <div className="space-y-1.5">
+    <div
+      className={cn(
+        "space-y-1.5 rounded-md",
+        flash === "ok" && "animate-ocr-highlight",
+        flash === "warn" && "animate-ocr-highlight-warn",
+      )}
+    >
       <Label>
         {label}
         {required && <span className="ml-0.5 text-sirius-danger">*</span>}
